@@ -8,7 +8,6 @@ import { Observable } from 'rxjs';
 import { AppInfoStore } from '../../core/app-info.store';
 import {
   EDITOR_TIMEOUT_MS,
-  ENGINE_TIMEOUT_MS,
   READ_RETRY_DELAYS_MS,
   REQUEST_TIMEOUT,
   requestTimeoutInterceptor,
@@ -170,7 +169,7 @@ describe('WorkingCopyImportSource', () => {
   });
 });
 
-/** The views' reads are given 30 s and asked again on a lost answer; still missing waits for the engine (120 s, once). */
+/** The views' reads are given 30 s and asked again on a lost answer; still missing waits for the engine (no client timeout, once). */
 describe('WorkingCopySource and WorkingCopyImportSource: a server that does not answer', () => {
   let http: HttpTestingController;
   let source: WorkingCopySource;
@@ -233,14 +232,15 @@ describe('WorkingCopySource and WorkingCopyImportSource: a server that does not 
     expect(pages.map((p) => p.readAt)).toEqual([3]);
   });
 
-  it('still missing: 120 s, not asked again', () => {
+  it('still missing waits for the engine as long as the server lets it (no client timeout), and is not asked again', () => {
     const errors: unknown[] = [];
     imports.stillMissing().subscribe({ error: (e) => errors.push(e) });
     const sent = http.expectOne((r) => r.url.endsWith('working-copies/abc/still-missing'));
-    expect(sent.request.context.get(REQUEST_TIMEOUT)).toBe(ENGINE_TIMEOUT_MS);
-    vi.advanceTimersByTime(ENGINE_TIMEOUT_MS - 1);
+    expect(sent.request.context.get(REQUEST_TIMEOUT)).toBeNull();
+    vi.advanceTimersByTime(10 * 60_000);
+    expect(sent.cancelled).toBe(false);
     expect(errors).toEqual([]);
-    vi.advanceTimersByTime(1);
+    sent.error(new ProgressEvent('error'));
     expect(errors).toEqual([{ status: 0, detail: null }]);
     vi.advanceTimersByTime(60_000);
     http.expectNone((r) => r.url.endsWith('working-copies/abc/still-missing'));

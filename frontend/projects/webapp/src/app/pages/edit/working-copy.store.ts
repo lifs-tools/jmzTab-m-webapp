@@ -1,4 +1,4 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -29,7 +29,7 @@ import { WorkingCopyInfo } from '../../api/models/working-copy-info';
 import { WorkingCopiesService } from '../../api/services/working-copies.service';
 import { AppInfoStore } from '../../core/app-info.store';
 import { quietRequest } from '../../core/http-error.interceptor';
-import { ENGINE_TIMEOUT_MS, editorRequest, engineRequest, isTimeout, retryReads } from '../../core/request-timeout.interceptor';
+import { editorRequest, engineRequest, isTimeout, retryReads } from '../../core/request-timeout.interceptor';
 import { lineOf } from '../../core/mztab-version';
 
 /** After an accepted batch, structural validation starts once the user has been idle this long [my call]. */
@@ -194,8 +194,9 @@ const GONE = 'gone' as const;
  * - A copy deleted and created again (another `generation`) starts anew: what the store knew of the old one (its
  *   layout changes, CV checks, report) is dropped, the views reload, {@link COPY_REPLACED_NOTICE} is shown once and
  *   the new copy is checked as an opened one is.
- * - Every request has a client timeout ({@link editorRequest}: 30 s; 120 s for the import preview and the creation
- *   of the copy), except the JSON download. A read of the copy that gets no answer (status 0) is asked again after
+ * - Every request has a client timeout ({@link editorRequest}: 30 s), except the JSON download and the requests
+ *   whose time the server bounds ({@link engineRequest}): the creation of the copy, the import preview and applying
+ *   an import. A read of the copy that gets no answer (status 0) is asked again after
  *   1 s and then 3 s ({@link retryReads}). A change is never sent again blindly: one that timed out goes through
  *   {@link committedOrFailed}, which sends it once more only when the copy read again shows it was not applied.
  */
@@ -379,8 +380,8 @@ export class WorkingCopyStore {
   private create(encoding: 'UTF_8' | 'WINDOWS_1252'): void {
     this.forget();
     this.api
-      // the server copies the stored file: given as long as a request that waits for the engine, and not asked again
-      .createWorkingCopy({ validation: this.id(), encoding }, editorRequest(ENGINE_TIMEOUT_MS))
+      // the server copies the stored file, and the engine converts a JSON upload: no client timeout, not asked again
+      .createWorkingCopy({ validation: this.id(), encoding }, engineRequest())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (info) => {
@@ -484,7 +485,8 @@ export class WorkingCopyStore {
     const outOfDate = () =>
       this.revision() !== (batch?.revision ?? -1) ||
       (preview.generation !== undefined && (this.info()?.generation ?? null) !== preview.generation);
-    return this.applyBatch(batch, outOfDate).pipe(
+    // one batch that can be large: no client timeout, so a slow save is not reported as failed while it goes on
+    return this.applyBatch(batch, outOfDate, engineRequest()).pipe(
       map(() => 'applied' as const),
       catchError((err: unknown) =>
         err instanceof PreviewOutOfDate || statusOf(err) === 409 ? of('stale' as const) : throwError(() => err),
@@ -496,9 +498,13 @@ export class WorkingCopyStore {
    * A previewed batch, sent with the revision it was previewed at, a change id of its own and the copy's generation;
    * not sent if `outOfDate` says so at its turn.
    */
-  private applyBatch(batch: EditBatch | undefined, outOfDate?: () => boolean): Observable<WorkingCopyInfo> {
+  private applyBatch(
+    batch: EditBatch | undefined,
+    outOfDate?: () => boolean,
+    context: HttpContext = editorRequest(),
+  ): Observable<WorkingCopyInfo> {
     return this.enqueue((_, changeId, generation) =>
-      this.api.editWorkingCopy({ id: this.id(), body: { ...(batch ?? {}), changeId, generation } }, editorRequest()), {
+      this.api.editWorkingCopy({ id: this.id(), body: { ...(batch ?? {}), changeId, generation } }, context), {
       sentAt: batch?.revision ?? null,
       reload: true,
       layout: changesLayout(batch?.operations),

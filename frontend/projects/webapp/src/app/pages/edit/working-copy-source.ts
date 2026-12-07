@@ -161,7 +161,8 @@ export class WorkingCopyImportSource extends ImportSource {
   }
 
   override stillMissing(): Observable<StillMissingView> {
-    // decided by the engine: given 120 s, and not asked again by itself (the panel's Try again does)
+    // decided by the engine: no client timeout (the server's job timeout bounds it), and not asked again by itself
+    // (the panel's Try again does)
     return this.api.getWorkingCopyStillMissing({ id: this.store.id() }, engineRequest()).pipe(catchError(toDocError));
   }
 }

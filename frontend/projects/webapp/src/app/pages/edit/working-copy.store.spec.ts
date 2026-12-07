@@ -10,10 +10,8 @@ import { WorkingCopyValidation } from '../../api/models/working-copy-validation'
 import { AppInfoStore } from '../../core/app-info.store';
 import {
   EDITOR_TIMEOUT_MS,
-  ENGINE_TIMEOUT_MS,
   READ_RETRY_DELAYS_MS,
   REQUEST_TIMEOUT,
-  isTimeout,
   requestTimeoutInterceptor,
 } from '../../core/request-timeout.interceptor';
 import { WorkingCopySource } from './working-copy-source';
@@ -1530,8 +1528,8 @@ describe('WorkingCopyStore: imports', () => {
 });
 
 /**
- * A server that does not answer: every editor request has a client timeout (30 s; 120 s for the requests that wait
- * for the engine), reads are asked again on a lost answer (status 0) after 1 s and then 3 s, and a change that timed
+ * A server that does not answer: every editor request has a client timeout (30 s; none for the requests that wait
+ * for the engine and for applying an import, which the server bounds), reads are asked again on a lost answer (status 0) after 1 s and then 3 s, and a change that timed
  * out is sent once more only when the copy read again shows it was not applied. A change names its revision, so a
  * resend after a late commit is refused (409): no change is applied twice.
  */
@@ -1610,9 +1608,24 @@ describe('WorkingCopyStore: a server that does not answer', () => {
       expect(http.expectOne(isPost(action)).request.context.get(REQUEST_TIMEOUT)).toBe(EDITOR_TIMEOUT_MS);
     });
 
-    it('a quick fix applied and an import applied are given 30 s', () => {
+    it('a quick fix applied is given 30 s', () => {
       store.applyFix({ fixId: 'f', batch: { revision: 0, operations: [] } } as never).subscribe({ error: () => undefined });
       expect(post().request.context.get(REQUEST_TIMEOUT)).toBe(EDITOR_TIMEOUT_MS);
+    });
+
+    it('an import applied, which can be one large batch, has no client timeout: the editor waits for its answer', () => {
+      const outcomes: unknown[] = [];
+      store
+        .applyImport({ batch: { revision: 0, operations: [] } } as never)
+        .subscribe({ next: (o) => outcomes.push(o), error: (e) => outcomes.push(e) });
+      const sent = post();
+      expect(sent.request.context.get(REQUEST_TIMEOUT)).toBeNull();
+      vi.advanceTimersByTime(10 * 60_000);
+      expect(sent.cancelled).toBe(false);
+      noRead();
+      expect(http.match(isPost('edits'))).toEqual([]);
+      sent.flush(info(1));
+      expect(outcomes).toEqual(['applied']);
     });
 
     it('a read of the copy is given 30 s', () => {
@@ -1635,30 +1648,32 @@ describe('WorkingCopyStore: a server that does not answer', () => {
       http.expectNone((r) => r.url.endsWith('working-copies/abc/quick-fixes/f'));
     });
 
-    it('opening a copy (made server-side from the stored file) is given 120 s and is not asked again', () => {
+    it('opening a copy (made server-side from the stored file, a JSON upload converted by the engine) has no client timeout and is not asked again', () => {
       store.open('abc');
-      const create = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('rest/v2/working-copies'));
-      expect(create.request.context.get(REQUEST_TIMEOUT)).toBe(ENGINE_TIMEOUT_MS);
-      silence(ENGINE_TIMEOUT_MS - 1);
+      const isCreate = (r: { method: string; url: string }) => r.method === 'POST' && r.url.endsWith('rest/v2/working-copies');
+      const create = http.expectOne(isCreate);
+      expect(create.request.context.get(REQUEST_TIMEOUT)).toBeNull();
+      vi.advanceTimersByTime(10 * 60_000);
+      expect(create.cancelled).toBe(false);
       expect(store.view()).toBe('loading');
-      silence(1);
+      lost(create);
       expect(store.view()).toBe('error');
       vi.advanceTimersByTime(10_000);
-      http.expectNone((r) => r.method === 'POST' && r.url.endsWith('rest/v2/working-copies'));
+      http.expectNone(isCreate);
     });
 
-    it('the import preview is given 120 s and is not asked again', () => {
+    it('the import preview waits for the engine as long as the server lets it (no client timeout), and is not asked again', () => {
       const errors: unknown[] = [];
       store
         .previewImport({ kind: 'vocabulary-instance', instance: {}, datasetIndex: 0, studyId: 'S', keepExisting: true } as never)
         .subscribe({ error: (e) => errors.push(e) });
       const sent = http.expectOne(isPost('imports'));
-      expect(sent.request.context.get(REQUEST_TIMEOUT)).toBe(ENGINE_TIMEOUT_MS);
-      silence(ENGINE_TIMEOUT_MS - 1);
+      expect(sent.request.context.get(REQUEST_TIMEOUT)).toBeNull();
+      vi.advanceTimersByTime(10 * 60_000);
+      expect(sent.cancelled).toBe(false);
       expect(errors).toEqual([]);
-      silence(1);
+      lost(sent);
       expect(errors.length).toBe(1);
-      expect(isTimeout(errors[0])).toBe(true);
       vi.advanceTimersByTime(10_000);
       http.expectNone(isPost('imports'));
       noRead();

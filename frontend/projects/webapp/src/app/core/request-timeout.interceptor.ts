@@ -26,8 +26,6 @@ export const REQUEST_TIMEOUT = new HttpContextToken<number | null>(() => null);
 
 /** The time an editor request is given. */
 export const EDITOR_TIMEOUT_MS = 30_000;
-/** The time a request that waits for the engine is given (an import preview, still missing). */
-export const ENGINE_TIMEOUT_MS = 120_000;
 /** The waits before a read that got no answer (status 0) is asked again: twice, after 1 s and then 3 s. */
 export const READ_RETRY_DELAYS_MS: readonly number[] = [1_000, 3_000];
 
@@ -72,9 +70,15 @@ export function editorRequest(timeoutMs: number = EDITOR_TIMEOUT_MS): HttpContex
   return quietRequest().set(REQUEST_TIMEOUT, timeoutMs);
 }
 
-/** Request context of an editor request that waits for the engine: quiet, with {@link ENGINE_TIMEOUT_MS}. */
+/**
+ * Request context of an editor request whose time the server bounds: quiet, with no client timeout. For a request
+ * that waits for the engine (opening a copy of a JSON upload, an import preview, still missing), which the server
+ * gives up on after its `engines.job-timeout` (10 minutes by default, set per deployment), and for applying an
+ * import, which can be one large batch. A client limit shorter than the server's would report a failure while the
+ * server goes on and finishes the work.
+ */
 export function engineRequest(): HttpContext {
-  return editorRequest(ENGINE_TIMEOUT_MS);
+  return quietRequest();
 }
 
 /**

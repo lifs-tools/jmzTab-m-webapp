@@ -22,7 +22,6 @@ import { Observable, defer, throwError } from 'rxjs';
 import { SUPPRESS_GLOBAL_ERROR, httpErrorInterceptor } from './http-error.interceptor';
 import {
   EDITOR_TIMEOUT_MS,
-  ENGINE_TIMEOUT_MS,
   READ_RETRY_DELAYS_MS,
   REQUEST_TIMEOUT,
   editorRequest,
@@ -114,16 +113,16 @@ describe('requestTimeoutInterceptor', () => {
     await vi.waitFor(() => expect(open).toHaveBeenCalledTimes(1));
   });
 
-  it('editorRequest is quiet with 30 s, or the time given; engineRequest is quiet with 120 s', () => {
+  it('editorRequest is quiet with 30 s, or the time given; engineRequest is quiet with no client timeout', () => {
     expect(EDITOR_TIMEOUT_MS).toBe(30_000);
-    expect(ENGINE_TIMEOUT_MS).toBe(120_000);
     expect(editorRequest().get(REQUEST_TIMEOUT)).toBe(30_000);
     expect(editorRequest().get(SUPPRESS_GLOBAL_ERROR)).toBe(true);
     expect(editorRequest(7_000).get(REQUEST_TIMEOUT)).toBe(7_000);
-    expect(engineRequest().get(REQUEST_TIMEOUT)).toBe(120_000);
+    expect(engineRequest().get(REQUEST_TIMEOUT)).toBeNull();
     expect(engineRequest().get(SUPPRESS_GLOBAL_ERROR)).toBe(true);
     // a fresh context each time: a caller's change does not leak into the next request
     expect(editorRequest()).not.toBe(editorRequest());
+    expect(engineRequest()).not.toBe(engineRequest());
   });
 });
 
