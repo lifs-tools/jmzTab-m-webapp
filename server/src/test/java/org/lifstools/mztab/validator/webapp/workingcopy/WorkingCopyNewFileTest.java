@@ -369,6 +369,29 @@ class WorkingCopyNewFileTest {
     }
 
     @Test
+    void stillMissingOfACopyWithoutRulesIsRefused() throws Exception {
+        UUID id = sessions.submit("plain.mzTab",
+            new ByteArrayInputStream(resource("/metabolomics/lipidomics-example.mzTab")), STRUCTURAL, null).id();
+        Instant end = Instant.now().plus(TIMEOUT);
+        while (sessions.find(id).orElseThrow().status() != ValidationStatus.FINISHED) {
+            assertTrue(Instant.now().isBefore(end), "the validation did not end");
+            assertFalse(sessions.find(id).orElseThrow().status() == ValidationStatus.FAILED);
+            Thread.sleep(50);
+        }
+        WorkingCopyInfo info = copies.create(id, SourceEncoding.UTF_8);
+        assertEquals(ProfileRef.none(), info.validationProfile());
+        // the catalog has no default rules for the file's line, so there is nothing to check the copy against
+        doReturn(Optional.empty()).when(catalog).defaultFor("2.0");
+        ENGINE.reset();
+
+        WorkingCopyConflictException e = assertThrows(WorkingCopyConflictException.class,
+            () -> copies.stillMissing(id));
+
+        assertTrue(e.getMessage().contains("no repository rules"), e.getMessage());
+        assertTrue(jobs("/engine/v1/field-rules").isEmpty(), "the engine is not asked");
+    }
+
+    @Test
     void stillMissingOfNoCopy() {
         assertThrows(NoSuchWorkingCopyException.class, () -> copies.stillMissing(UUID.randomUUID()));
     }

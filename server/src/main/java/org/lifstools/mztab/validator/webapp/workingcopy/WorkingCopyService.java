@@ -972,7 +972,8 @@ public class WorkingCopyService {
      *
      * @throws NoSuchWorkingCopyException if there is no copy
      * @throws WorkingCopyConflictException if no engine here serves the text's version, the copy's catalog profile
-     * is of another version line, or the engine refuses the mapping
+     * is of another version line, the copy has no repository rules (a copy without a profile whose line has no default
+     * profile: nothing is checked, so nothing is answered as missing), or the engine refuses the mapping
      * @throws TooLargeException if the text is larger than the engine takes
      * @throws EngineBusyException if the engine is busy
      * @throws EngineUnavailableException if the engine cannot be reached
@@ -1017,17 +1018,18 @@ public class WorkingCopyService {
             mapping = runs.mappingFile(id, profile, routed.line(), new ArrayList<>());
             StillMissing result;
             if (mapping == null) {
-                // no rules for the line: nothing can be missing
-                result = new StillMissing(written.revision(), true, List.of());
-            } else {
-                try {
-                    result = unmet(written.revision(), routed.engine().fieldRules(mapping, text));
-                } catch (EngineRequestException e) {
-                    if (e.error().code() == EngineErrorCode.FILE_TOO_LARGE) {
-                        throw new TooLargeException(e.error().message());
-                    }
-                    throw new WorkingCopyConflictException(e.error().message());
+                // no rules for the line (a copy without rules, and no default rules for its line): nothing was
+                // checked, so "nothing is missing" would be false
+                throw new WorkingCopyConflictException("The copy has no repository rules, so there is nothing to "
+                    + "list as missing.");
+            }
+            try {
+                result = unmet(written.revision(), routed.engine().fieldRules(mapping, text));
+            } catch (EngineRequestException e) {
+                if (e.error().code() == EngineErrorCode.FILE_TOO_LARGE) {
+                    throw new TooLargeException(e.error().message());
                 }
+                throw new WorkingCopyConflictException(e.error().message());
             }
             synchronized (stillMissing) {
                 stillMissing.put(new FactsKey(id, written.meta()[0], written.revision()), result);

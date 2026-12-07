@@ -466,7 +466,8 @@ public class WorkingCopiesApiController {
     @Operation(operationId = "getWorkingCopyStillMissing", summary = "Lists the MUST and SHOULD rules of the copy's "
         + "repository rules that its current text does not meet yet, as the engine decides them. If the engine could "
         + "not read the text into a model, checked is false and every MUST and SHOULD rule is listed. 409 if no "
-        + "validator here serves the text's version or the rules are of another version")
+        + "validator here serves the text's version, the rules are of another version, or the copy has no "
+        + "repository rules at all (nothing was checked, so nothing can be listed as missing)")
     @GetMapping(value = "/{id}/still-missing", produces = MediaType.APPLICATION_JSON_VALUE)
     public StillMissing getWorkingCopyStillMissing(@PathVariable("id") String id) {
         return copies.stillMissing(parse(id));

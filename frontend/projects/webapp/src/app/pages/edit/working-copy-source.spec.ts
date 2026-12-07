@@ -245,4 +245,14 @@ describe('WorkingCopySource and WorkingCopyImportSource: a server that does not 
     vi.advanceTimersByTime(60_000);
     http.expectNone((r) => r.url.endsWith('working-copies/abc/still-missing'));
   });
+
+  it('still missing passes on the reason of a 409 (a copy without repository rules) as it is', () => {
+    const errors: unknown[] = [];
+    imports.stillMissing().subscribe({ error: (e) => errors.push(e) });
+    const reason = 'The copy has no repository rules, so there is nothing to list as missing.';
+    http
+      .expectOne((r) => r.url.endsWith('working-copies/abc/still-missing'))
+      .flush({ message: reason }, { status: 409, statusText: 'Conflict' });
+    expect(errors).toEqual([{ status: 409, detail: reason }]);
+  });
 });
