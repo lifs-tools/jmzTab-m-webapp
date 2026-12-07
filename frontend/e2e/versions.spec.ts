@@ -30,6 +30,19 @@ import {
  * the e2e job in .github/workflows/maven.yml).
  */
 
+test('the landing page opens on the 2.1 tab and switches to 2.0', async ({ page }) => {
+  await page.goto('');
+  await expect(page.getByRole('tab', { name: 'mzTab-M 2.1' })).toHaveAttribute('aria-selected', 'true');
+  const card = page.locator('app-examples-card');
+  await expect(card).toContainText('official-profile-m.mztab');
+  await expect(card).toContainText('mzTab-M 2.1 default rules');
+
+  await page.getByRole('tab', { name: 'mzTab-M 2.0' }).click();
+  await expect(page.getByRole('tab', { name: 'mzTab-M 2.0' })).toHaveAttribute('aria-selected', 'true');
+  await expect(card).toContainText('lipidomics-example.mzTab');
+  await expect(card).toContainText('mzTab_2_0-M_mapping.xml');
+});
+
 test('a 2.1 file is validated by the 2.1 engine', async ({ page, request }) => {
   await page.goto('');
   await chooseFile(page, MZTAB_21);

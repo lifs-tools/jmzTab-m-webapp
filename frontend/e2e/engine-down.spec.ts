@@ -48,6 +48,10 @@ test('a 2.1 file fails with the unavailable message while 2.0 still validates @e
     })
     .toBe(false);
 
+  // one line left: the landing page has no version tab
+  await page.goto('');
+  await expect(page.getByRole('tablist', { name: 'mzTab-M version' })).toHaveCount(0);
+
   await page.goto('');
   await chooseFile(page, MZTAB_21);
   await expect(page.getByTestId('version-badge')).toHaveText('mzTab-M 2.1');
