@@ -5,6 +5,8 @@
  * authoritative.
  */
 
+import type { AppInfoDto } from '../api/models/app-info-dto';
+
 /** Bytes read per step; a file is never read as a whole. */
 export const DETECTION_CHUNK_BYTES = 64 * 1024;
 
@@ -25,6 +27,20 @@ export function lineOf(version: string | null | undefined): string | null {
   if (version == null) return null;
   const m = LINE.exec(version);
   return m ? `${m[1]}.${m[2]}` : null;
+}
+
+/** Newest line first: `2.10` before `2.9` before `2.1`. */
+export function compareLinesNewestFirst(a: string, b: string): number {
+  const [aMajor, aMinor] = a.split('.').map(Number);
+  const [bMajor, bMinor] = b.split('.').map(Number);
+  return bMajor - aMajor || bMinor - aMinor;
+}
+
+/** The lines with an available validation engine, once each, newest first. */
+export function availableLines(engines: AppInfoDto['engines'] | undefined): string[] {
+  return [...new Set((engines ?? []).filter((e) => e.available && e.line).map((e) => e.line!))].sort(
+    compareLinesNewestFirst,
+  );
 }
 
 /**

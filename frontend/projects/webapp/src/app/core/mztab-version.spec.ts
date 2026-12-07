@@ -16,7 +16,7 @@ import tsvLegacy from '../../testing/version-detection/tsv-legacy.mztab' with { 
 import tsvMissing from '../../testing/version-detection/tsv-missing.mztab' with {
   loader: 'binary',
 };
-import { DETECTION_CHUNK_BYTES, detectMzTabVersion, lineOf } from './mztab-version';
+import { DETECTION_CHUNK_BYTES, availableLines, detectMzTabVersion, lineOf } from './mztab-version';
 
 // The same fixtures as engine-api's MzTabVersionDetectorTest (src/test/resources/version-detection/).
 // The binary loader yields bytes; TypeScript still types a .json import by its content.
@@ -130,5 +130,28 @@ describe('lineOf', () => {
     expect(lineOf('M-2')).toBeNull();
     expect(lineOf('2.10x')).toBeNull();
     expect(lineOf(null)).toBeNull();
+  });
+});
+
+describe('availableLines', () => {
+  it('lists the lines with an available engine, newest first, once each', () => {
+    expect(
+      availableLines([
+        { line: '2.0', available: true },
+        { line: '2.10', available: true },
+        { line: '2.1', available: true },
+        { line: '2.1', available: true },
+      ]),
+    ).toEqual(['2.10', '2.1', '2.0']);
+  });
+
+  it('leaves out unavailable engines and engines without a line', () => {
+    expect(
+      availableLines([{ line: '2.0', available: true }, { line: '2.1', available: false }, { available: true }]),
+    ).toEqual(['2.0']);
+  });
+
+  it('is empty without engines', () => {
+    expect(availableLines(undefined)).toEqual([]);
   });
 });
