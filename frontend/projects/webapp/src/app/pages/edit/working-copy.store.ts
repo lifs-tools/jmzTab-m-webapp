@@ -489,7 +489,10 @@ export class WorkingCopyStore {
     return this.applyBatch(batch, outOfDate, engineRequest()).pipe(
       map(() => 'applied' as const),
       catchError((err: unknown) =>
-        err instanceof PreviewOutOfDate || statusOf(err) === 409 ? of('stale' as const) : throwError(() => err),
+        // may have been saved: not "stale", which promises nothing was applied; the store has said so and reloaded
+        err instanceof PreviewOutOfDate || (statusOf(err) === 409 && !(err instanceof MaybeSavedError))
+          ? of('stale' as const)
+          : throwError(() => err),
       ),
     );
   }
