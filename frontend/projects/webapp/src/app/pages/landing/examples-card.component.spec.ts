@@ -87,7 +87,7 @@ describe('ExamplesCardComponent', () => {
     const el = await render('2.0');
     expect(mappingLinks(el)).toEqual(['2.0 rules', 'mapping.xml']);
     const first = el.querySelector<HTMLAnchorElement>('ul.mappings a')!;
-    expect(first.getAttribute('href')).toMatch(/rest\/v2\/validation-profiles\/mztab-m-2\.0-default\/1\.1\.0\/mapping$/);
+    expect(first.getAttribute('href')).toBe('rest/v2/validation-profiles/mztab-m-2.0-default/1.1.0/mapping');
     expect(first.hasAttribute('download')).toBe(true);
     expect(el.querySelectorAll('ul.mappings button')).toHaveLength(0);
   });

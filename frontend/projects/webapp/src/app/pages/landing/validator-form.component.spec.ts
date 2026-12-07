@@ -458,6 +458,18 @@ describe('ValidatorFormComponent', () => {
       expect(fixture.componentInstance.validationProfile()).toBe('mztab-m-2.1-default');
     });
 
+    it('keeps None chosen on the given line while a file of that line is read', async () => {
+      await render();
+      fixture.componentRef.setInput('line', '2.1');
+      fixture.detectChanges();
+      fixture.componentInstance.validationProfile.set(null);
+      await choose('input[data-testid=file-input]', mzTab21());
+      expect(fixture.componentInstance.validationProfile()).toBeNull();
+      const req = await submit();
+      expect(req.request.params.has('validationProfile')).toBe(false);
+      req.flush({ id: 'x' }, { status: 202, statusText: 'Accepted' });
+    });
+
     it('a chosen file wins over the given line', async () => {
       await render();
       fixture.componentRef.setInput('line', '2.1');

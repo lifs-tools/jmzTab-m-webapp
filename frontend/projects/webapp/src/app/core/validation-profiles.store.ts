@@ -22,7 +22,8 @@ import { ValidationProfilesService } from '../api/services/validation-profiles.s
 
 /**
  * The validation profiles from `GET rest/v2/validation-profiles`, loaded once and shared by the
- * landing page and the validator form. Empty while loading and when the request fails.
+ * landing page and the validator form. Empty while loading and when the request fails. Loaded once per session;
+ * a failure is not retried (as AppInfoStore).
  */
 @Injectable({ providedIn: 'root' })
 export class ValidationProfilesStore {

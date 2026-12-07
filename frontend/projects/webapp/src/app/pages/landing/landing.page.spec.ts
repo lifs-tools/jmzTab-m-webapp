@@ -94,8 +94,7 @@ describe('LandingPage', () => {
       uri: `https://x/${i}`,
     }));
     const { el } = await render(many);
-    // 6 examples and the catalog mapping of the 2.0 rules
-    expect(el.querySelectorAll('app-examples-card .example').length).toBe(7);
+    expect(el.querySelectorAll('app-examples-card ul.examples:not(.mappings) .example').length).toBe(6);
   });
 
   it('Validate on an example posts to examples/{id}/validations and navigates', async () => {
@@ -155,11 +154,14 @@ describe('LandingPage', () => {
       })),
     ];
     const { el } = await render(entries);
-    const items = Array.from(el.querySelectorAll('app-examples-card .example'));
+    const items = Array.from(el.querySelectorAll('app-examples-card ul.examples:not(.mappings) .example'));
+    const mappings = Array.from(el.querySelectorAll('app-examples-card ul.mappings .example'));
     const withValidate = items.filter((li) => li.querySelector('button'));
     expect(withValidate.length).toBe(6);
     expect(withValidate.map((li) => li.querySelector('a')?.textContent)).not.toContain('m1.xml');
-    expect(items.length).toBe(9);
+    expect(items.length).toBe(6);
+    // the catalog mapping of the 2.0 rules and the two mapping entries
+    expect(mappings.length).toBe(3);
     expect(el.querySelector('a[href="https://x/m1"]')?.closest('li')?.querySelector('button')).toBeNull();
     expect(el.querySelector('a[href="https://x/6"]')).toBeNull();
   });
@@ -245,6 +247,34 @@ describe('LandingPage', () => {
         { line: '2.1', available: false },
       ]);
       expect(el.querySelector('nav[mat-tab-nav-bar]')).toBeNull();
+    });
+
+    it('a chosen file without a declared version moves the tab to the default line', async () => {
+      const { el, fixture } = await render(EXAMPLES, '2.0', BOTH);
+      expect(active(el).map((t) => t.textContent?.trim())).toEqual(['mzTab-M 2.1']);
+      await choose(fixture, el, 'MTD\tmzTab-ID\tA\n');
+      expect(active(el).map((t) => t.textContent?.trim())).toEqual(['mzTab-M 2.0']);
+    });
+
+    it('with two lines the form and card sit in a tab panel; with one there is no panel role', async () => {
+      const two = await render(EXAMPLES, '2.0', BOTH);
+      expect(two.el.querySelectorAll('[role=tabpanel]')).toHaveLength(1);
+      TestBed.resetTestingModule();
+      const one = await render();
+      expect(one.el.querySelector('[role=tabpanel]')).toBeNull();
+      expect(one.el.querySelector('app-validator-form')).toBeTruthy();
+    });
+
+    it('before app info arrives there is no tab bar and the card title is plain', async () => {
+      await TestBed.configureTestingModule({
+        imports: [LandingPage],
+        providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(LandingPage);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('nav[mat-tab-nav-bar]')).toBeNull();
+      expect(el.querySelector('#examples-title')?.textContent?.trim()).toBe('Example files');
     });
 
     it('no tab bar without app info engines', async () => {

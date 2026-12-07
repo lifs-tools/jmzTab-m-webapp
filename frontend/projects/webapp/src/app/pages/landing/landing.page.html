@@ -25,7 +25,7 @@
       }
     </nav>
   }
-  <mat-tab-nav-panel #versionPanel class="cols">
+  <mat-tab-nav-panel #versionPanel class="cols" [attr.role]="showTabs() ? 'tabpanel' : null">
     <app-validator-form
       class="cols__main"
       [line]="showTabs() ? selected() : null"

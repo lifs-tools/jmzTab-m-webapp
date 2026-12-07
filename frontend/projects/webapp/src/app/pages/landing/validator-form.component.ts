@@ -91,10 +91,12 @@ export class ValidatorFormComponent {
   protected readonly info = this.appInfo.info;
   /**
    * The version line in use: with a file chosen, the one it is validated as (its own, else the
-   * instance's default line); with none, the given line, else the default line.
+   * instance's default line); with none, the given line, else the default line. While the first
+   * file's version is being read, the line stays as it was, so the choice of rules is not reset.
    */
   readonly activeLine = computed(() => {
     const fallback = this.info()?.defaultLine ?? null;
+    if (this.file() && this.detecting() && this.fileVersion() == null) return this.line() ?? fallback;
     return this.file() ? (lineOf(this.fileVersion()) ?? fallback) : (this.line() ?? fallback);
   });
   /** Profiles of the active line; the server would reject the others for this file. */
