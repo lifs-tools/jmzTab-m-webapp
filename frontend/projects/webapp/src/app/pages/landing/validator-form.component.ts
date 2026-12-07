@@ -6,10 +6,12 @@ import {
   PendingTasks,
   computed,
   inject,
+  input,
   linkedSignal,
+  output,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -18,16 +20,15 @@ import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { Observable, catchError, exhaustMap, filter, of, switchMap, take, timer } from 'rxjs';
 
-import { ValidationProfile } from '../../api/models/validation-profile';
 import { ValidationRecord } from '../../api/models/validation-record';
 import { ExamplesService } from '../../api/services/examples.service';
-import { ValidationProfilesService } from '../../api/services/validation-profiles.service';
 import { ValidationsService } from '../../api/services/validations.service';
 import { AppInfoStore } from '../../core/app-info.store';
 import { canFix } from '../../core/fixable';
 import { quietRequest } from '../../core/http-error.interceptor';
 import { detectMzTabVersion, lineOf } from '../../core/mztab-version';
 import { defaultProfileFor } from '../../core/validation-defaults';
+import { ValidationProfilesStore } from '../../core/validation-profiles.store';
 import {
   MAPPING_TOO_LARGE,
   MAX_MAPPING_BYTES,
@@ -73,12 +74,12 @@ export class ValidatorFormComponent {
     { value: 'ERROR', label: 'Error' },
   ];
 
-  protected readonly profiles = toSignal(
-    inject(ValidationProfilesService)
-      .listValidationProfiles()
-      .pipe(catchError(() => of([] as ValidationProfile[]))),
-    { initialValue: [] as ValidationProfile[] },
-  );
+  protected readonly profiles = inject(ValidationProfilesStore).profiles;
+
+  /** The line shown while no file is chosen; null means the instance's default line. */
+  readonly line = input<string | null>(null);
+  /** The line a chosen file is validated as, once its version has been read. */
+  readonly fileLine = output<string>();
 
   readonly file = signal<File | null>(null);
   /** The version the chosen file declares, as read in the browser; null if none. */
@@ -88,8 +89,14 @@ export class ValidatorFormComponent {
   readonly mappingFile = signal<File | null>(null);
 
   protected readonly info = this.appInfo.info;
-  /** The version line the file is validated as: its own, else the instance's default line. */
-  readonly activeLine = computed(() => lineOf(this.fileVersion()) ?? this.info()?.defaultLine ?? null);
+  /**
+   * The version line in use: with a file chosen, the one it is validated as (its own, else the
+   * instance's default line); with none, the given line, else the default line.
+   */
+  readonly activeLine = computed(() => {
+    const fallback = this.info()?.defaultLine ?? null;
+    return this.file() ? (lineOf(this.fileVersion()) ?? fallback) : (this.line() ?? fallback);
+  });
   /** Profiles of the active line; the server would reject the others for this file. */
   protected readonly lineProfiles = computed(() => {
     const line = this.activeLine();
@@ -228,6 +235,8 @@ export class ValidatorFormComponent {
       if (run !== this.detection) return;
       this.fileVersion.set(version);
       this.detecting.set(false);
+      const line = lineOf(version) ?? this.info()?.defaultLine;
+      if (line) this.fileLine.emit(line);
     });
   }
 
