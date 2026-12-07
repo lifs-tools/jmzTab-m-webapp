@@ -561,16 +561,17 @@ public class WorkingCopyService {
     }
 
     /**
-     * The run whose report the copy serves: the stored finished run, else the latest if it is DONE (a copy whose run
-     * was stored before the finished run had a key of its own); null if there is none. Shared by the report and
+     * The run whose report the copy serves: the latest run if it is DONE, else the stored finished run (the last DONE
+     * run, kept while a later run is running or failed); null if there is none. {@code WorkingCopyRuns.persist} stores
+     * the latest run and the finished run in one transaction, with the same JSON, whenever the run is DONE, so a DONE
+     * latest run is the finished run and its JSON need not be parsed a second time. Shared by the report and
      * {@code info}'s {@code reportRevision}, so the two agree.
      */
     private WorkingCopyValidation finishedRun(@Nullable WorkingCopyValidation latest, @Nullable String storedDone) {
-        WorkingCopyValidation finished = parseValidation(storedDone);
-        if (finished == null && latest != null && latest.status() == Status.DONE) {
-            finished = latest;
+        if (latest != null && latest.status() == Status.DONE) {
+            return latest;
         }
-        return finished;
+        return parseValidation(storedDone);
     }
 
     /**
