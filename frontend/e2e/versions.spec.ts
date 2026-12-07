@@ -41,6 +41,7 @@ test('the landing page opens on the 2.1 tab and switches to 2.0', async ({ page 
   await expect(page.getByRole('tab', { name: 'mzTab-M 2.0' })).toHaveAttribute('aria-selected', 'true');
   await expect(card).toContainText('lipidomics-example.mzTab');
   await expect(card).toContainText('mzTab_2_0-M_mapping.xml');
+  await expect(card).not.toContainText('official-profile-m.mztab');
 });
 
 test('a 2.1 file is validated by the 2.1 engine', async ({ page, request }) => {

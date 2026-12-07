@@ -48,11 +48,11 @@ test('a 2.1 file fails with the unavailable message while 2.0 still validates @e
     })
     .toBe(false);
 
-  // one line left: the landing page has no version tab
   await page.goto('');
+  // one line left: no version tab. Wait for app info first (the card has settled on 2.0), since an
+  // absent tab bar also means "app info not loaded yet".
+  await expect(page.locator('app-examples-card')).toContainText('lipidomics-example.mzTab');
   await expect(page.getByRole('tablist', { name: 'mzTab-M version' })).toHaveCount(0);
-
-  await page.goto('');
   await chooseFile(page, MZTAB_21);
   await expect(page.getByTestId('version-badge')).toHaveText('mzTab-M 2.1');
   await expect(page.getByTestId('version-callout')).toHaveText(
