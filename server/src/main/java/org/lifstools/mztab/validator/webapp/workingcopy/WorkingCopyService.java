@@ -309,7 +309,7 @@ public class WorkingCopyService {
      *
      * @throws NewFileRefusedException for a version whose line has no engine here, a content profile that does not
      * fit the version (none for 2.0, one of {@link #CONTENT_PROFILES} otherwise), an {@code mzTab-ID} outside
-     * {@link #MZTAB_ID}, repository rules not in the catalog or that do not list the version, or a request the
+     * {@link #MZTAB_ID}, repository rules not in the catalog or that do not list the version (rules that list none apply to no version), or a request the
      * engine refuses; nothing is stored
      * @throws StorageFullException if less than three times the skeleton's size is free
      * @throws EngineBusyException if the engine is busy
@@ -348,8 +348,13 @@ public class WorkingCopyService {
         ValidationProfile profile = catalog.find(f.profileId(), f.profileVersion())
             .orElseThrow(() -> new NewFileRefusedException("Unknown repository rules: " + f.profileId() + " "
                 + f.profileVersion() + "."));
+        // as the listing (GET /validation-profiles) has it: rules that list no version are offered for none
         List<String> listed = profile.mzTabVersions() == null ? List.of() : profile.mzTabVersions();
-        if (!listed.isEmpty() && !listed.contains(version)) {
+        if (listed.isEmpty()) {
+            throw new NewFileRefusedException("The repository rules " + profile.id() + " " + profile.version()
+                + " apply to no mzTab-M version.");
+        }
+        if (!listed.contains(version)) {
             throw new NewFileRefusedException("The repository rules " + profile.id() + " " + profile.version()
                 + " apply to mzTab-M " + String.join(" and ", listed) + ", not to mzTab-M " + version + ".");
         }
