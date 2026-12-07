@@ -92,6 +92,47 @@ class ValidateApiIntegrationTest {
             .andExpect(jsonPath("$").isArray());
     }
 
+    /** The legacy endpoints answer JSON for any Accept that allows it, as curl's default or none. */
+    @ParameterizedTest
+    @CsvSource({"*/*", "application/*", "application/json, text/plain;q=0.5", "NONE"})
+    void validatePlainAnswersAnyAcceptThatAllowsJson(String accept) throws Exception {
+        byte[] file = new String(resource("/metabolomics/lipidomics-example.mzTab"), StandardCharsets.UTF_8)
+            .replace("[MS, MS:1000624, inductive detector, ]", "[, , , ]").getBytes(StandardCharsets.UTF_8);
+        var request = post("/rest/v2/validatePlain").contentType(TSV).content(file);
+        if (!"NONE".equals(accept)) {
+            request.header("Accept", accept);
+        }
+        String body = mvc.perform(request)
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andReturn().getResponse().getContentAsString();
+        assertLegacyFields(json.readTree(body));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"*/*", "application/*", "NONE"})
+    void validateAnswersAnyAcceptThatAllowsJson(String accept) throws Exception {
+        var request = post("/rest/v2/validate").contentType(MediaType.APPLICATION_JSON)
+            .content(ConvertApiIntegrationTest.METADATA_ONLY.replace("2.0.0-M", "2.1.0-M"));
+        if (!"NONE".equals(accept)) {
+            request.header("Accept", accept);
+        }
+        mvc.perform(request)
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    void validateEndpointsAnswer406WhenAcceptExcludesJson() throws Exception {
+        mvc.perform(post("/rest/v2/validatePlain").contentType(TSV).accept(MediaType.TEXT_HTML)
+                .content(resource("/metabolomics/minimal-m-2.0.mztab")))
+            .andExpect(status().isNotAcceptable());
+        mvc.perform(post("/rest/v2/validate").contentType(MediaType.APPLICATION_JSON).accept(MediaType.TEXT_HTML)
+                .content(ConvertApiIntegrationTest.METADATA_ONLY))
+            .andExpect(status().isNotAcceptable());
+    }
+
     /** The fields a legacy message had before the editor (493aa7d); {@code cause} is not among them. */
     static final java.util.Set<String> LEGACY_FIELDS = java.util.Set.of("code", "category", "message_type",
         "message", "line_number", "suggestion", "rule_id", "location");
