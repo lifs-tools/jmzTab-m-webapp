@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 
 import { AppInfoDto } from '../../api/models/app-info-dto';
 import { ValidationProfile } from '../../api/models/validation-profile';
+import { ValidationProfilesStore } from '../../core/validation-profiles.store';
 import { REQUEST_TIMEOUT } from '../../core/request-timeout.interceptor';
 import { FIX_POLL_MS, ValidatorFormComponent } from './validator-form.component';
 
@@ -446,6 +447,70 @@ describe('ValidatorFormComponent', () => {
       fixture.detectChanges();
       expect(el.querySelector('[data-testid=version-badge]')).toBeNull();
       expect(select().textContent).toContain('mzTab-M 2.0 default');
+    });
+
+    it('with no file, offers the profiles of the given line and preselects its default', async () => {
+      await render();
+      fixture.componentRef.setInput('line', '2.1');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(await offered()).toEqual(['mzTab-M 2.1 default', 'None — structural validation only']);
+      expect(fixture.componentInstance.validationProfile()).toBe('mztab-m-2.1-default');
+    });
+
+    it('keeps None chosen on the given line while a file of that line is read', async () => {
+      await render();
+      fixture.componentRef.setInput('line', '2.1');
+      fixture.detectChanges();
+      fixture.componentInstance.validationProfile.set(null);
+      await choose('input[data-testid=file-input]', mzTab21());
+      expect(fixture.componentInstance.validationProfile()).toBeNull();
+      const req = await submit();
+      expect(req.request.params.has('validationProfile')).toBe(false);
+      req.flush({ id: 'x' }, { status: 202, statusText: 'Accepted' });
+    });
+
+    it('a chosen file wins over the given line', async () => {
+      await render();
+      fixture.componentRef.setInput('line', '2.1');
+      await choose('input[data-testid=file-input]', mzTab());
+      const req = await submit();
+      expect(req.request.params.get('validationProfile')).toBe('mztab-m-2.0-default');
+      req.flush({ id: 'x' }, { status: 202, statusText: 'Accepted' });
+    });
+
+    it('reports the line of a chosen file, and the default line for a file without version', async () => {
+      await render({ ...INFO, defaultLine: '2.0' });
+      const lines: string[] = [];
+      fixture.componentInstance.fileLine.subscribe((l) => lines.push(l));
+      await choose('input[data-testid=file-input]', mzTab21());
+      expect(lines).toEqual(['2.1']);
+      await choose('input[data-testid=file-input]', noVersion());
+      expect(lines).toEqual(['2.1', '2.0']);
+      el.querySelector<HTMLButtonElement>('[data-testid=remove-file]')!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(lines).toEqual(['2.1', '2.0']);
+    });
+
+    it('a custom mapping file survives a change of line', async () => {
+      await render();
+      fixture.componentRef.setInput('line', '2.0');
+      fixture.detectChanges();
+      const mapping = new File(['<x/>'], 'map.xml');
+      await choose('input[data-testid=mapping-input]', mapping);
+      fixture.componentRef.setInput('line', '2.1');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(select().textContent).toContain('Custom mapping file');
+      expect(fixture.componentInstance.mappingFile()).toBe(mapping);
+    });
+
+    it('loads the profiles once for the page', async () => {
+      await render();
+      expect(TestBed.inject(ValidationProfilesStore).profiles().length).toBe(3);
+      expect(http.match((r) => r.url.endsWith('rest/v2/validation-profiles')).length).toBe(0);
     });
   });
 

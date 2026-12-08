@@ -32,8 +32,13 @@ const EXAMPLES: ExampleDto[] = [
   },
 ];
 
+const BOTH = [
+  { line: '2.0', available: true },
+  { line: '2.1', available: true },
+];
+
 describe('LandingPage', () => {
-  async function render(examples: ExampleDto[] = EXAMPLES, defaultLine = '2.0') {
+  async function render(examples: ExampleDto[] = EXAMPLES, defaultLine = '2.0', engines?: unknown[]) {
     await TestBed.configureTestingModule({
       imports: [LandingPage],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -43,7 +48,7 @@ describe('LandingPage', () => {
     const fixture = TestBed.createComponent(LandingPage);
     http
       .expectOne((r) => r.url.endsWith('rest/v2/app-info'))
-      .flush({ retentionDays: 7, maxUploadBytes: 67108864, customMappingsEnabled: true, defaultLine });
+      .flush({ retentionDays: 7, maxUploadBytes: 67108864, customMappingsEnabled: true, defaultLine, engines });
     http.expectOne((r) => r.url.endsWith('rest/v2/validation-profiles')).flush([
       { id: 'mztab-m-2.0-default', version: '1.1.0', title: '2.0 rules', mzTabVersions: ['2.0.0-M'] },
       { id: 'mztab-m-2.1-default', version: '1.0.0', title: '2.1 rules', mzTabVersions: ['2.1.0-M'] },
@@ -89,7 +94,7 @@ describe('LandingPage', () => {
       uri: `https://x/${i}`,
     }));
     const { el } = await render(many);
-    expect(el.querySelectorAll('app-examples-card .example').length).toBe(6);
+    expect(el.querySelectorAll('app-examples-card ul.examples:not(.mappings) .example').length).toBe(6);
   });
 
   it('Validate on an example posts to examples/{id}/validations and navigates', async () => {
@@ -149,11 +154,14 @@ describe('LandingPage', () => {
       })),
     ];
     const { el } = await render(entries);
-    const items = Array.from(el.querySelectorAll('app-examples-card .example'));
+    const items = Array.from(el.querySelectorAll('app-examples-card ul.examples:not(.mappings) .example'));
+    const mappings = Array.from(el.querySelectorAll('app-examples-card ul.mappings .example'));
     const withValidate = items.filter((li) => li.querySelector('button'));
     expect(withValidate.length).toBe(6);
     expect(withValidate.map((li) => li.querySelector('a')?.textContent)).not.toContain('m1.xml');
-    expect(items.length).toBe(8);
+    expect(items.length).toBe(6);
+    // the catalog mapping of the 2.0 rules and the two mapping entries
+    expect(mappings.length).toBe(3);
     expect(el.querySelector('a[href="https://x/m1"]')?.closest('li')?.querySelector('button')).toBeNull();
     expect(el.querySelector('a[href="https://x/6"]')).toBeNull();
   });
@@ -164,5 +172,114 @@ describe('LandingPage', () => {
     const about = el.querySelector('app-about-mztabm')!;
     expect(about).toBeTruthy();
     expect(form.compareDocumentPosition(about) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  describe('mzTab-M version tab', () => {
+    const tabs = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('nav[mat-tab-nav-bar] .mat-mdc-tab-link'));
+    const active = (el: HTMLElement) => tabs(el).filter((t) => t.getAttribute('aria-selected') === 'true');
+    const profileSelect = (el: HTMLElement) => el.querySelector('mat-select[data-testid=profile-select]')!;
+    const hasLink = (el: HTMLElement, href: string) => !!el.querySelector(`a[href="${href}"]`);
+    async function choose(fixture: { detectChanges(): void; whenStable(): Promise<unknown> }, el: HTMLElement, text: string) {
+      const input = el.querySelector<HTMLInputElement>('input[data-testid=file-input]')!;
+      Object.defineProperty(input, 'files', { value: [new File([text], 'chosen.mzTab')], configurable: true });
+      input.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+    async function click(fixture: { detectChanges(): void; whenStable(): Promise<unknown> }, tab: HTMLElement) {
+      tab.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+    const FILE20 = 'MTD\tmzTab-version\t2.0.0-M\n';
+
+    it('shows a tab per available line, newest first, the newest selected', async () => {
+      const { el } = await render(EXAMPLES, '2.0', BOTH);
+      expect(tabs(el).map((t) => t.textContent?.trim())).toEqual(['mzTab-M 2.1', 'mzTab-M 2.0']);
+      expect(active(el).map((t) => t.textContent?.trim())).toEqual(['mzTab-M 2.1']);
+      expect(hasLink(el, 'https://example.org/mf21.mztab')).toBe(true);
+      expect(hasLink(el, 'https://example.org/lip.mzTab')).toBe(false);
+      expect(el.querySelector('nav[mat-tab-nav-bar]')?.getAttribute('aria-label')).toBe('mzTab-M version');
+    });
+
+    it('switching to 2.0 shows its examples and mapping files', async () => {
+      const { el, fixture } = await render(EXAMPLES, '2.0', BOTH);
+      await click(fixture, tabs(el)[1]);
+      expect(hasLink(el, 'https://example.org/lip.mzTab')).toBe(true);
+      expect(hasLink(el, 'https://example.org/map.xml')).toBe(true);
+      expect(hasLink(el, 'https://example.org/mf21.mztab')).toBe(false);
+    });
+
+    it('with no file, the form offers the rules of the selected tab', async () => {
+      const { el, fixture } = await render(EXAMPLES, '2.0', BOTH);
+      expect(profileSelect(el).textContent).toContain('2.1 rules');
+      await click(fixture, tabs(el)[1]);
+      expect(profileSelect(el).textContent).toContain('2.0 rules');
+    });
+
+    it('a chosen file moves the tab to its line', async () => {
+      const { el, fixture } = await render(EXAMPLES, '2.0', BOTH);
+      await choose(fixture, el, FILE20);
+      expect(active(el).map((t) => t.textContent?.trim())).toEqual(['mzTab-M 2.0']);
+    });
+
+    it('switching with a file chosen keeps the file and its rules', async () => {
+      const { el, fixture } = await render(EXAMPLES, '2.0', BOTH);
+      await choose(fixture, el, FILE20);
+      await click(fixture, tabs(el)[0]);
+      expect(el.textContent).toContain('chosen.mzTab');
+      expect(profileSelect(el).textContent).toContain('2.0 rules');
+      expect(hasLink(el, 'https://example.org/mf21.mztab')).toBe(true);
+      expect(hasLink(el, 'https://example.org/lip.mzTab')).toBe(false);
+    });
+
+    it('a file of a line without a tab leaves the tab', async () => {
+      const { el, fixture } = await render(EXAMPLES, '2.0', BOTH);
+      await choose(fixture, el, 'MTD\tmzTab-version\t2.2.0-M\n');
+      expect(active(el).map((t) => t.textContent?.trim())).toEqual(['mzTab-M 2.1']);
+    });
+
+    it('no tab bar with one available line', async () => {
+      const { el } = await render(EXAMPLES, '2.0', [
+        { line: '2.0', available: true },
+        { line: '2.1', available: false },
+      ]);
+      expect(el.querySelector('nav[mat-tab-nav-bar]')).toBeNull();
+    });
+
+    it('a chosen file without a declared version moves the tab to the default line', async () => {
+      const { el, fixture } = await render(EXAMPLES, '2.0', BOTH);
+      expect(active(el).map((t) => t.textContent?.trim())).toEqual(['mzTab-M 2.1']);
+      await choose(fixture, el, 'MTD\tmzTab-ID\tA\n');
+      expect(active(el).map((t) => t.textContent?.trim())).toEqual(['mzTab-M 2.0']);
+    });
+
+    it('with two lines the form and card sit in a tab panel; with one there is no panel role', async () => {
+      const two = await render(EXAMPLES, '2.0', BOTH);
+      expect(two.el.querySelectorAll('[role=tabpanel]')).toHaveLength(1);
+      TestBed.resetTestingModule();
+      const one = await render();
+      expect(one.el.querySelector('[role=tabpanel]')).toBeNull();
+      expect(one.el.querySelector('app-validator-form')).toBeTruthy();
+    });
+
+    it('before app info arrives there is no tab bar and the card title is plain', async () => {
+      await TestBed.configureTestingModule({
+        imports: [LandingPage],
+        providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(LandingPage);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('nav[mat-tab-nav-bar]')).toBeNull();
+      expect(el.querySelector('#examples-title')?.textContent?.trim()).toBe('Example files');
+    });
+
+    it('no tab bar without app info engines', async () => {
+      const { el } = await render();
+      expect(el.querySelector('nav[mat-tab-nav-bar]')).toBeNull();
+    });
   });
 });

@@ -1,5 +1,5 @@
 <section class="lifs-card lifs-card--accent" aria-labelledby="examples-title">
-  <h2 id="examples-title" class="lifs-card__title">Example files</h2>
+  <h2 id="examples-title" class="lifs-card__title">Example files@if (line(); as l) { · mzTab-M {{ l }}}</h2>
   <ul class="examples">
     @for (e of shown(); track e.id) {
       <li class="example">
@@ -13,9 +13,16 @@
       </li>
     }
   </ul>
-  @if (mappings().length) {
+  @if (catalogMappings().length || mappings().length) {
     <h3 class="lifs-card__title">Mapping files</h3>
-    <ul class="examples">
+    <ul class="examples mappings">
+      @for (p of catalogMappings(); track p.id + '/' + p.version) {
+        <li class="example">
+          <div class="example__text">
+            <a [href]="mappingUrl(p)" download>{{ p.title || p.id }}</a>
+          </div>
+        </li>
+      }
       @for (e of mappings(); track e.id) {
         <li class="example">
           <div class="example__text">
