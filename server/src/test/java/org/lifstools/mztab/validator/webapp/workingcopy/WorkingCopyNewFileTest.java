@@ -36,6 +36,7 @@ import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -58,6 +59,8 @@ import org.lifstools.mztab.validator.webapp.session.StorageFullException;
 import org.lifstools.mztab.validator.webapp.session.ValidationOptions;
 import org.lifstools.mztab.validator.webapp.session.ValidationSessionService;
 import org.lifstools.mztab.validator.webapp.session.ValidationStatus;
+import org.lifstools.mztab.validator.webapp.validationprofile.ValidationProfile;
+import org.lifstools.mztab.validator.webapp.validationprofile.ValidationProfileCatalog;
 import org.lifstools.mztab.validator.webapp.workingcopy.WorkingCopyValidation.Status;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -103,10 +106,13 @@ class WorkingCopyNewFileTest {
     @MockitoSpyBean
     StorageService storage;
 
+    @MockitoSpyBean
+    ValidationProfileCatalog catalog;
+
     @AfterEach
     void forward() {
         ENGINE.reset();
-        reset(storage);
+        reset(storage, catalog);
     }
 
     /** A new 2.0 file with the 2.0 default rules of version 1.0.0 (not the latest, 1.1.0). */
@@ -211,6 +217,23 @@ class WorkingCopyNewFileTest {
             () -> copies.createNew(new NewFile("2.0.0-M", null, "mztab-m-2.1-default", "1.0.0", "other")));
 
         assertTrue(e.getMessage().contains("mztab-m-2.1-default") && e.getMessage().contains("2.0.0-M"),
+            e.getMessage());
+        assertEquals(before, slots(), "nothing is stored");
+        assertTrue(jobs("/engine/v1/skeletons").isEmpty(), "the engine is not asked");
+    }
+
+    @Test
+    void rulesWithoutAnyMzTabVersionAreRefused() {
+        // the listing (GET /validation-profiles) never offers such rules, so the form cannot send them; the server
+        // must agree and not read an empty list as "applies to any version"
+        doReturn(Optional.of(new ValidationProfile("no-version-rules", "1.0.0", "t", "d", List.of())))
+            .when(catalog).find("no-version-rules", "1.0.0");
+        Set<UUID> before = slots();
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+            () -> copies.createNew(new NewFile("2.0.0-M", null, "no-version-rules", "1.0.0", "no-version")));
+
+        assertTrue(e.getMessage().contains("no-version-rules") && e.getMessage().contains("no mzTab-M version"),
             e.getMessage());
         assertEquals(before, slots(), "nothing is stored");
         assertTrue(jobs("/engine/v1/skeletons").isEmpty(), "the engine is not asked");
@@ -343,6 +366,29 @@ class WorkingCopyNewFileTest {
 
         assertEquals(1, copies.stillMissing(id).revision());
         assertEquals(2, jobs("/engine/v1/field-rules").size(), "a new revision is asked again");
+    }
+
+    @Test
+    void stillMissingOfACopyWithoutRulesIsRefused() throws Exception {
+        UUID id = sessions.submit("plain.mzTab",
+            new ByteArrayInputStream(resource("/metabolomics/lipidomics-example.mzTab")), STRUCTURAL, null).id();
+        Instant end = Instant.now().plus(TIMEOUT);
+        while (sessions.find(id).orElseThrow().status() != ValidationStatus.FINISHED) {
+            assertTrue(Instant.now().isBefore(end), "the validation did not end");
+            assertFalse(sessions.find(id).orElseThrow().status() == ValidationStatus.FAILED);
+            Thread.sleep(50);
+        }
+        WorkingCopyInfo info = copies.create(id, SourceEncoding.UTF_8);
+        assertEquals(ProfileRef.none(), info.validationProfile());
+        // the catalog has no default rules for the file's line, so there is nothing to check the copy against
+        doReturn(Optional.empty()).when(catalog).defaultFor("2.0");
+        ENGINE.reset();
+
+        WorkingCopyConflictException e = assertThrows(WorkingCopyConflictException.class,
+            () -> copies.stillMissing(id));
+
+        assertTrue(e.getMessage().contains("no repository rules"), e.getMessage());
+        assertTrue(jobs("/engine/v1/field-rules").isEmpty(), "the engine is not asked");
     }
 
     @Test

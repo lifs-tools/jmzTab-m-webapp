@@ -309,7 +309,7 @@ public class WorkingCopyService {
      *
      * @throws NewFileRefusedException for a version whose line has no engine here, a content profile that does not
      * fit the version (none for 2.0, one of {@link #CONTENT_PROFILES} otherwise), an {@code mzTab-ID} outside
-     * {@link #MZTAB_ID}, repository rules not in the catalog or that do not list the version, or a request the
+     * {@link #MZTAB_ID}, repository rules not in the catalog or that do not list the version (rules that list none apply to no version), or a request the
      * engine refuses; nothing is stored
      * @throws StorageFullException if less than three times the skeleton's size is free
      * @throws EngineBusyException if the engine is busy
@@ -348,8 +348,13 @@ public class WorkingCopyService {
         ValidationProfile profile = catalog.find(f.profileId(), f.profileVersion())
             .orElseThrow(() -> new NewFileRefusedException("Unknown repository rules: " + f.profileId() + " "
                 + f.profileVersion() + "."));
+        // as the listing (GET /validation-profiles) has it: rules that list no version are offered for none
         List<String> listed = profile.mzTabVersions() == null ? List.of() : profile.mzTabVersions();
-        if (!listed.isEmpty() && !listed.contains(version)) {
+        if (listed.isEmpty()) {
+            throw new NewFileRefusedException("The repository rules " + profile.id() + " " + profile.version()
+                + " apply to no mzTab-M version.");
+        }
+        if (!listed.contains(version)) {
             throw new NewFileRefusedException("The repository rules " + profile.id() + " " + profile.version()
                 + " apply to mzTab-M " + String.join(" and ", listed) + ", not to mzTab-M " + version + ".");
         }
@@ -561,16 +566,17 @@ public class WorkingCopyService {
     }
 
     /**
-     * The run whose report the copy serves: the stored finished run, else the latest if it is DONE (a copy whose run
-     * was stored before the finished run had a key of its own); null if there is none. Shared by the report and
+     * The run whose report the copy serves: the latest run if it is DONE, else the stored finished run (the last DONE
+     * run, kept while a later run is running or failed); null if there is none. {@code WorkingCopyRuns.persist} stores
+     * the latest run and the finished run in one transaction, with the same JSON, whenever the run is DONE, so a DONE
+     * latest run is the finished run and its JSON need not be parsed a second time. Shared by the report and
      * {@code info}'s {@code reportRevision}, so the two agree.
      */
     private WorkingCopyValidation finishedRun(@Nullable WorkingCopyValidation latest, @Nullable String storedDone) {
-        WorkingCopyValidation finished = parseValidation(storedDone);
-        if (finished == null && latest != null && latest.status() == Status.DONE) {
-            finished = latest;
+        if (latest != null && latest.status() == Status.DONE) {
+            return latest;
         }
-        return finished;
+        return parseValidation(storedDone);
     }
 
     /**
@@ -966,7 +972,8 @@ public class WorkingCopyService {
      *
      * @throws NoSuchWorkingCopyException if there is no copy
      * @throws WorkingCopyConflictException if no engine here serves the text's version, the copy's catalog profile
-     * is of another version line, or the engine refuses the mapping
+     * is of another version line, the copy has no repository rules (a copy without a profile whose line has no default
+     * profile: nothing is checked, so nothing is answered as missing), or the engine refuses the mapping
      * @throws TooLargeException if the text is larger than the engine takes
      * @throws EngineBusyException if the engine is busy
      * @throws EngineUnavailableException if the engine cannot be reached
@@ -1011,17 +1018,18 @@ public class WorkingCopyService {
             mapping = runs.mappingFile(id, profile, routed.line(), new ArrayList<>());
             StillMissing result;
             if (mapping == null) {
-                // no rules for the line: nothing can be missing
-                result = new StillMissing(written.revision(), true, List.of());
-            } else {
-                try {
-                    result = unmet(written.revision(), routed.engine().fieldRules(mapping, text));
-                } catch (EngineRequestException e) {
-                    if (e.error().code() == EngineErrorCode.FILE_TOO_LARGE) {
-                        throw new TooLargeException(e.error().message());
-                    }
-                    throw new WorkingCopyConflictException(e.error().message());
+                // no rules for the line (a copy without rules, and no default rules for its line): nothing was
+                // checked, so "nothing is missing" would be false
+                throw new WorkingCopyConflictException("The copy has no repository rules, so there is nothing to "
+                    + "list as missing.");
+            }
+            try {
+                result = unmet(written.revision(), routed.engine().fieldRules(mapping, text));
+            } catch (EngineRequestException e) {
+                if (e.error().code() == EngineErrorCode.FILE_TOO_LARGE) {
+                    throw new TooLargeException(e.error().message());
                 }
+                throw new WorkingCopyConflictException(e.error().message());
             }
             synchronized (stillMissing) {
                 stillMissing.put(new FactsKey(id, written.meta()[0], written.revision()), result);

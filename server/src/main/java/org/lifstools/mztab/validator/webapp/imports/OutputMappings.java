@@ -25,12 +25,12 @@ import org.springframework.stereotype.Component;
 
 /**
  * The output mappings of the submission vocabulary on the classpath, by the mzTab-M version they write
- * ({@code target}). Output mappings are named {@code mztab-<target>}. Loaded on first use and kept.
+ * ({@code target}). Output mappings are named {@code mztab-<target>}. Loaded on first use; a mapping that was found is kept, a version without one is not.
  */
 @Component
 public class OutputMappings {
 
-    private final Map<String, Optional<Mapping>> byVersion = new ConcurrentHashMap<>();
+    private final Map<String, Mapping> byVersion = new ConcurrentHashMap<>();
 
     /**
      * @param mzTabVersion the version of a file, e.g. {@code 2.0.0-M}; null is no version
@@ -40,14 +40,21 @@ public class OutputMappings {
         if (mzTabVersion == null || mzTabVersion.isBlank()) {
             return Optional.empty();
         }
-        return byVersion.computeIfAbsent(mzTabVersion, v -> {
+        // only a mapping that was found is kept: the version comes from the user's file, so a miss kept would let
+        // any file grow the cache (computeIfAbsent stores nothing for a null result)
+        return Optional.ofNullable(byVersion.computeIfAbsent(mzTabVersion, v -> {
             try {
                 Mapping m = MappingLoader.load("mztab-" + v);
-                return m.kind() == Mapping.Kind.OUTPUT && v.equals(m.target()) ? Optional.of(m) : Optional.empty();
+                return m.kind() == Mapping.Kind.OUTPUT && v.equals(m.target()) ? m : null;
             } catch (MappingRequestException e) {
                 // not an id, or no such mapping
-                return Optional.empty();
+                return null;
             }
-        });
+        }));
+    }
+
+    /** The number of mappings kept; for tests. */
+    int cachedSize() {
+        return byVersion.size();
     }
 }

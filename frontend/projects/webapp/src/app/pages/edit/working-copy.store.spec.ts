@@ -24,6 +24,7 @@ import {
   IDLE_MS,
   LAYOUT_CHANGED_NOTICE,
   MAYBE_SAVED_NOTICE,
+  MaybeSavedError,
   POLL_MS,
   SAVE_FAILED,
   WorkingCopyStore,
@@ -1484,6 +1485,21 @@ describe('WorkingCopyStore: imports', () => {
     expect(changed).toBe(1);
     expect(http.match((r) => r.method === 'POST' && r.url.endsWith('working-copies/abc/validations')).length).toBe(1);
     http.verify();
+  });
+
+  it('an import that may have been saved (the copy moved on under a failed answer) is an error, not "stale"', () => {
+    const outcomes: string[] = [];
+    const errors: unknown[] = [];
+    store.applyImport(preview(3)).subscribe({ next: (o) => outcomes.push(o), error: (e) => errors.push(e) });
+    edits()[0].flush({ message: 'busy' }, { status: 503, statusText: 'Service Unavailable' });
+    // another tab wrote meanwhile: the copy is past the preview, and its last change is not this one
+    reread().flush(info(5, { generation: 'g1', lastChangeId: '00000000-0000-0000-0000-000000000000' }));
+    // "stale" promises that nothing was applied; here it may have been, so the panel must not preview it again as new
+    expect(outcomes).toEqual([]);
+    expect(errors.length).toBe(1);
+    expect(errors[0]).toBeInstanceOf(MaybeSavedError);
+    expect(notices).toEqual([MAYBE_SAVED_NOTICE]);
+    expect(store.info()?.revision).toBe(5);
   });
 
   it('another failure is passed on', () => {
