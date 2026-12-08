@@ -5,7 +5,6 @@
  */
 package org.lifstools.mztab2.server.api;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -28,8 +27,6 @@ import org.lifstools.mztab.validator.engine.api.ValidationMessage;
 import org.lifstools.mztab.validator.webapp.domain.ErrorResponse;
 import org.lifstools.mztab.validator.webapp.engine.DeclaredVersions;
 import org.lifstools.mztab.validator.webapp.service.validation.SynchronousEngineService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -137,20 +134,8 @@ public interface ValidatePlainApi {
 "SME	1	ms_run[1]:index=8	GMD:f634c736-39e8-4323-8155-fa3cc26ac9e3	C18H36O2	CCCCCCCCCCCCCCCCCC(O)=O	InChI=1S/C18H36O2/c1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16-17-18(19)20/h2-17H2,1H3,(H,19,20)	Octadecanoic acid (1TMS)	http://identifiers.org/gmd.analyte/f634c736-39e8-4323-8155-fa3cc26ac9e3 [CHEBI, CHEBI:85064, N-methyl-N-(trimethylsilyl)trifluoroacetamide, 1]	[M+H]+	356.6588	1	356.659	ms_run[1]:index=8	[,, ChromaTOF database search,]	[MS, MS:1000511, ms level, 1]	957	1	\n" +
 "SME	2	ms_run[2]:index=23	GMD:f634c736-39e8-4323-8155-fa3cc26ac9e3	C18H36O2	CCCCCCCCCCCCCCCCCC(O)=O	InChI=1S/C18H36O2/c1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16-17-18(19)20/h2-17H2,1H3,(H,19,20)	Octadecanoic acid (1TMS)	http://identifiers.org/gmd.analyte/f634c736-39e8-4323-8155-fa3cc26ac9e3	[CHEBI, CHEBI:85064, N-methyl-N-(trimethylsilyl)trifluoroacetamide, 1]	[M+H]+	356.6589	1	356.659	ms_run[2]:index=23	[,, ChromaTOF database search,]	[MS, MS:1000511, ms level, 1]	972	1	";
 
-    Logger log = LoggerFactory.getLogger(ValidatePlainApi.class);
-
-    default Optional<ObjectMapper> getObjectMapper() {
-        return Optional.empty();
-    }
-
     default Optional<HttpServletRequest> getRequest() {
         return Optional.empty();
-    }
-
-    default Optional<String> getAcceptHeader() {
-        return getRequest().
-            map(r ->
-                r.getHeader("Accept"));
     }
 
     default Optional<SynchronousEngineService> getEngineService() {
@@ -200,29 +185,16 @@ public interface ValidatePlainApi {
         @RequestParam(name = "semanticValidation", defaultValue = "false", required = false)
         @Parameter(name = "semanticValidation", description = "Whether a semantic validation against the default rule set should be performed.")
         @Valid boolean semanticValidation) throws IOException {
-        if (getObjectMapper().
-            isPresent() && getAcceptHeader().
-                isPresent()) {
-            if (getAcceptHeader().
-                get().
-                contains("application/json")) {
-                ValidationLevel validationLevel = levelOf(level);
-                Path upload = getRequestBodies().get().spool(getRequest().get(), ".mztab");
-                try {
-                    List<ValidationMessage> messages = getEngineService().get().validate(upload,
-                        DeclaredVersions.of(upload), validationLevel, maxErrors, semanticValidation);
-                    return respond(messages, maxErrors);
-                } finally {
-                    // the validation is synchronous: nothing of it is kept
-                    SynchronousEngineService.deleteQuietly(upload);
-                }
-            }
-        } else {
-            log.warn(
-                "ObjectMapper or HttpServletRequest not configured in default ValidatePlainApi interface so no example is generated");
+        ValidationLevel validationLevel = levelOf(level);
+        Path upload = getRequestBodies().get().spool(getRequest().get(), ".mztab");
+        try {
+            List<ValidationMessage> messages = getEngineService().get().validate(upload,
+                DeclaredVersions.of(upload), validationLevel, maxErrors, semanticValidation);
+            return respond(messages, maxErrors);
+        } finally {
+            // the validation is synchronous: nothing of it is kept
+            SynchronousEngineService.deleteQuietly(upload);
         }
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).
-            build();
     }
 
     /**

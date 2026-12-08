@@ -9,7 +9,6 @@ import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.JsonToken;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -31,9 +30,6 @@ import org.lifstools.mztab.validator.engine.api.ValidationMessage;
 import org.lifstools.mztab.validator.webapp.domain.ErrorResponse;
 import org.lifstools.mztab.validator.webapp.engine.DeclaredVersions;
 import org.lifstools.mztab.validator.webapp.service.validation.SynchronousEngineService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -48,22 +44,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 @RequestMapping(path = "/rest/v2")
 public interface ValidateApi {
 
-    Logger log = LoggerFactory.getLogger(ValidateApi.class);
-
     String NOT_JSON = SynchronousEngineService.NOT_JSON;
-
-    default Optional<ObjectMapper> getObjectMapper() {
-        return Optional.empty();
-    }
 
     default Optional<HttpServletRequest> getRequest() {
         return Optional.empty();
-    }
-
-    default Optional<String> getAcceptHeader() {
-        return getRequest().
-            map(r ->
-                r.getHeader("Accept"));
     }
 
     default Optional<SynchronousEngineService> getEngineService() {
@@ -112,30 +96,17 @@ public interface ValidateApi {
         @RequestParam(name = "semanticValidation", defaultValue = "false", required = false)
         @Parameter(name = "semanticValidation", description = "Whether a semantic validation against the default rule set should be performed.")
         @Valid boolean semanticValidation) throws IOException {
-        if (getObjectMapper().
-            isPresent() && getAcceptHeader().
-                isPresent()) {
-            if (getAcceptHeader().
-                get().
-                contains("application/json")) {
-                ValidationLevel validationLevel = ValidatePlainApi.levelOf(level);
-                Path json = getRequestBodies().get().spool(getRequest().get(), ".json");
-                try {
-                    requireJsonObject(json);
-                    List<ValidationMessage> messages = getEngineService().get().validateJson(json,
-                        DeclaredVersions.ofJson(json), validationLevel, maxErrors, semanticValidation);
-                    return ValidatePlainApi.respond(messages, maxErrors);
-                } finally {
-                    // the validation is synchronous: nothing of it is kept
-                    SynchronousEngineService.deleteQuietly(json);
-                }
-            }
-        } else {
-            log.warn(
-                "ObjectMapper or HttpServletRequest not configured in default ValidateApi interface so no example is generated");
+        ValidationLevel validationLevel = ValidatePlainApi.levelOf(level);
+        Path json = getRequestBodies().get().spool(getRequest().get(), ".json");
+        try {
+            requireJsonObject(json);
+            List<ValidationMessage> messages = getEngineService().get().validateJson(json,
+                DeclaredVersions.ofJson(json), validationLevel, maxErrors, semanticValidation);
+            return ValidatePlainApi.respond(messages, maxErrors);
+        } finally {
+            // the validation is synchronous: nothing of it is kept
+            SynchronousEngineService.deleteQuietly(json);
         }
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).
-            build();
     }
 
     /**

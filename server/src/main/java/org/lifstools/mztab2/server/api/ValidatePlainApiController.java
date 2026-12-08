@@ -1,6 +1,5 @@
 package org.lifstools.mztab2.server.api;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Optional;
 import org.lifstools.mztab.validator.webapp.service.validation.SynchronousEngineService;
@@ -10,8 +9,6 @@ import org.springframework.stereotype.Controller;
 @Controller
 public class ValidatePlainApiController implements ValidatePlainApi {
 
-    private final ObjectMapper objectMapper;
-
     private final HttpServletRequest request;
 
     private final SynchronousEngineService engineService;
@@ -19,17 +16,11 @@ public class ValidatePlainApiController implements ValidatePlainApi {
     private final RequestBodies requestBodies;
 
     @org.springframework.beans.factory.annotation.Autowired
-    public ValidatePlainApiController(ObjectMapper objectMapper, HttpServletRequest request,
+    public ValidatePlainApiController(HttpServletRequest request,
         SynchronousEngineService engineService, RequestBodies requestBodies) {
-        this.objectMapper = objectMapper;
         this.request = request;
         this.engineService = engineService;
         this.requestBodies = requestBodies;
-    }
-
-    @Override
-    public Optional<ObjectMapper> getObjectMapper() {
-        return Optional.ofNullable(objectMapper);
     }
 
     @Override
