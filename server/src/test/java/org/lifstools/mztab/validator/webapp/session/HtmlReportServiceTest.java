@@ -121,7 +121,8 @@ class HtmlReportServiceTest {
 
     @Test
     void anEngineWithoutTheReportIsUnavailableWithItsLine() throws Exception {
-        engine20.enqueue(new MockResponse().setResponseCode(501));
+        engine20.enqueue(new MockResponse().setResponseCode(501).setHeader("Content-Type", "application/json")
+            .setBody("{\"code\":\"html_report_unavailable\",\"message\":\"no\"}"));
         HtmlReportUnavailableException e = assertThrows(HtmlReportUnavailableException.class,
             () -> service.build(record("MTD\tmzTab-version\t2.0.0-M\n")));
         assertEquals("2.0", e.line());

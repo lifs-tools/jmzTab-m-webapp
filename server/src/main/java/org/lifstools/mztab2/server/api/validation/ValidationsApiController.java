@@ -56,7 +56,7 @@ import org.lifstools.mztab.validator.webapp.session.ValidationRecord;
 import org.lifstools.mztab.validator.webapp.session.ValidationSessionService;
 import org.lifstools.mztab.validator.webapp.session.ValidationStatus;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -237,19 +237,6 @@ public class ValidationsApiController {
         return ContentDisposition.attachment().filename(download, ascii ? null : StandardCharsets.UTF_8).build();
     }
 
-    /** A file that is deleted when the response has read it. */
-    private static final class TemporaryFile extends FileSystemResource {
-
-        TemporaryFile(Path file) {
-            super(file);
-        }
-
-        @Override
-        public InputStream getInputStream() throws IOException {
-            return Files.newInputStream(getFile().toPath(), StandardOpenOption.DELETE_ON_CLOSE);
-        }
-    }
-
     private ResponseEntity<Resource> htmlReport(ValidationRecord record, boolean inline)
         throws IOException {
         if (record.status() != ValidationStatus.FINISHED) {
@@ -262,23 +249,25 @@ public class ValidationsApiController {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                 "The HTML report is not available for mzTab-M " + e.line() + " on this server.");
         }
-        long size;
         try {
-            size = Files.size(report);
+            long size = Files.size(report);
+            ResponseEntity.BodyBuilder response = ResponseEntity.ok()
+                .contentType(new MediaType("text", "html", StandardCharsets.UTF_8)).contentLength(size)
+                .header("X-Content-Type-Options", "nosniff").header(HttpHeaders.CACHE_CONTROL, "no-store");
+            if (inline) {
+                response.header(HttpHeaders.CONTENT_DISPOSITION, "inline").header("Content-Security-Policy",
+                    NEW_TAB_CSP);
+            } else {
+                response.header(HttpHeaders.CONTENT_DISPOSITION,
+                    attachment(record.fileName() + "-report.html").toString());
+            }
+            // not a Resource of another kind: those would be served with Accept-Ranges and 206 for a Range header
+            return response.body(new InputStreamResource(
+                () -> Files.newInputStream(report, StandardOpenOption.DELETE_ON_CLOSE)));
         } catch (IOException | RuntimeException e) {
             Files.deleteIfExists(report);
             throw e;
         }
-        ResponseEntity.BodyBuilder response = ResponseEntity.ok()
-            .contentType(new MediaType("text", "html", StandardCharsets.UTF_8)).contentLength(size)
-            .header("X-Content-Type-Options", "nosniff").header(HttpHeaders.CACHE_CONTROL, "no-store");
-        if (inline) {
-            response.header(HttpHeaders.CONTENT_DISPOSITION, "inline").header("Content-Security-Policy", NEW_TAB_CSP);
-        } else {
-            response.header(HttpHeaders.CONTENT_DISPOSITION,
-                attachment(record.fileName() + "-report.html").toString());
-        }
-        return response.body(new TemporaryFile(report));
     }
 
     @Operation(operationId = "listMetadataGroups", summary = "Lists the metadata groups of a validated file")

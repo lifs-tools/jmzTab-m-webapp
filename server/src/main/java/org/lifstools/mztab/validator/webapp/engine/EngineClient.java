@@ -320,7 +320,15 @@ public class EngineClient {
                     return new EngineUnavailableException(line, e);
                 }
             case 501:
-                return new HtmlReportUnavailableException(line);
+                try {
+                    EngineError error = MAPPER.readValue(response.getBody(), EngineError.class);
+                    if (error != null && error.code() == EngineErrorCode.HTML_REPORT_UNAVAILABLE) {
+                        return new HtmlReportUnavailableException(line);
+                    }
+                } catch (IOException | RuntimeException e) {
+                    // not an engine error: some other 501
+                }
+                return unexpected(response);
             case 400:
             case 413:
                 return new EngineRequestException(readError(response, status));

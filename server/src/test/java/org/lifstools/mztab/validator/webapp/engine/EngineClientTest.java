@@ -268,6 +268,17 @@ class EngineClientTest {
     }
 
     @Test
+    void anotherNotImplementedIsNotTheMissingReport() throws Exception {
+        server.enqueue(new MockResponse().setResponseCode(501).setBody("<html>proxy</html>"));
+        server.enqueue(new MockResponse().setResponseCode(501).setHeader("Content-Type", "application/json")
+            .setBody("{\"code\":\"internal\",\"message\":\"x\"}"));
+        for (int i = 0; i < 2; i++) {
+            assertThrows(EngineUnavailableException.class, () -> client(Duration.ofSeconds(5)).htmlReport(file("x"),
+                java.util.List.of(), "f", tmp.resolve("never.html")));
+        }
+    }
+
+    @Test
     void unprocessableMapsToRejectionAndLeavesNoTarget() throws Exception {
         server.enqueue(new MockResponse().setResponseCode(422).setHeader("Content-Type", "application/json").setBody(
             "[{\"code\":\"Error-1\",\"category\":\"format\",\"message_type\":\"error\",\"message\":\"bad\","

@@ -131,6 +131,7 @@ class ValidationsHtmlReportTest {
         mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html")).andExpect(status().isOk())
             .andExpect(header().string("Content-Disposition",
                 org.hamcrest.Matchers.containsString("filename*=UTF-8''Lipid-%C3%A4.mztab-report.html")));
+        assertFalse(Files.exists(file));
     }
 
     @Test
@@ -170,9 +171,26 @@ class ValidationsHtmlReportTest {
     }
 
     @Test
-    void anIoFailureLeavesNoFileAndIsNotA200() throws Exception {
+    void aRangeRequestGetsTheWholeReportAndLeavesNoFile() throws Exception {
+        for (String range : new String[] {"bytes=", "bytes=5-9,0-4"}) {
+            UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
+            Path file = report("<html>ok</html>");
+            when(reports.build(any())).thenReturn(file);
+            mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html").header("Range", range))
+                .andExpect(status().isOk()).andExpect(content().string("<html>ok</html>"))
+                .andExpect(header().doesNotExist("Accept-Ranges"));
+            assertFalse(Files.exists(file), "no temporary file after Range: " + range);
+        }
+    }
+
+    @Test
+    void anIoFailureIsNotA200AndLeavesNoFile() throws Exception {
         UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
         when(reports.build(any())).thenThrow(new IOException("disk"));
-        assertThrows(Exception.class, () -> mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html")));
+        var thrown = assertThrows(Exception.class,
+            () -> mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html")));
+        // no advice maps an IOException: MockMvc rethrows it where a container answers 500; it is never a 200
+        org.junit.jupiter.api.Assertions.assertInstanceOf(IOException.class, thrown);
+        org.junit.jupiter.api.Assertions.assertEquals("disk", thrown.getMessage());
     }
 }
