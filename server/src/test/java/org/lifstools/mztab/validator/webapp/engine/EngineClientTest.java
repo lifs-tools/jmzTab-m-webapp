@@ -278,6 +278,24 @@ class EngineClientTest {
     }
 
     @Test
+    void aConnectTimeoutIsNotASlowReport() {
+        var connect = new java.net.http.HttpConnectTimeoutException("connect timed out");
+        assertFalse(EngineClient.isTimeout(new java.io.IOException("wrapped", connect)));
+        assertTrue(EngineClient.isTimeout(new java.io.IOException("wrapped",
+            new java.net.http.HttpTimeoutException("request timed out"))));
+        assertTrue(EngineClient.isTimeout(new java.net.SocketTimeoutException("read")));
+    }
+
+    @Test
+    void aConnectTimeoutOnTheReportStaysUnavailable() throws Exception {
+        // a connection refused is the same path as a connect timeout: ResourceAccessException without a read timeout
+        EngineClient c = new EngineClient("2.0", java.net.URI.create("http://127.0.0.1:1/"), Duration.ofSeconds(1),
+            Duration.ofSeconds(5));
+        assertThrows(EngineUnavailableException.class,
+            () -> c.htmlReport(file("x"), java.util.List.of(), "f", tmp.resolve("never.html")));
+    }
+
+    @Test
     void anotherNotImplementedIsNotTheMissingReport() throws Exception {
         server.enqueue(new MockResponse().setResponseCode(501).setBody("<html>proxy</html>"));
         server.enqueue(new MockResponse().setResponseCode(501).setHeader("Content-Type", "application/json")

@@ -262,8 +262,12 @@ public class EngineClient {
         }
     }
 
-    private static boolean isTimeout(Throwable t) {
+    /** A response (read) timeout; a connect timeout, a subclass of HttpTimeoutException, is an unreachable engine. */
+    static boolean isTimeout(Throwable t) {
         for (int depth = 0; t != null && depth < 10; depth++, t = t.getCause()) {
+            if (t instanceof java.net.http.HttpConnectTimeoutException) {
+                return false;
+            }
             if (t instanceof java.net.http.HttpTimeoutException || t instanceof java.net.SocketTimeoutException) {
                 return true;
             }

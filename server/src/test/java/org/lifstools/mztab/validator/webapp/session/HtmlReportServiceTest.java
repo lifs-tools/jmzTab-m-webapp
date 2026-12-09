@@ -133,7 +133,7 @@ class HtmlReportServiceTest {
     private static java.util.Set<String> spooled() throws IOException {
         try (var files = Files.list(Path.of(System.getProperty("java.io.tmpdir")))) {
             return files.map(f -> f.getFileName().toString())
-                .filter(n -> n.startsWith("mztab-report-") || n.endsWith(".mztab")).collect(
+                .filter(n -> n.startsWith("mztab-report-") || n.startsWith("mztab-validation-")).collect(
                     java.util.stream.Collectors.toSet());
         }
     }
