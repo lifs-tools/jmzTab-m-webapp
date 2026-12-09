@@ -128,3 +128,48 @@ test('a file without version shows the default-version badge', async ({ page, re
   await expect(page.getByTestId('default-version-badge')).toHaveText('default version');
   await request.delete(`rest/v2/validations/${id}`);
 });
+
+test('the HTML report of a 2.1 file opens in a frame and follows its navigation', async ({ page, request }) => {
+  await page.goto('');
+  await chooseFile(page, MZTAB_21);
+  await chooseNoProfile(page);
+  const id = await submitAndAwaitResult(page);
+
+  await page.getByTestId('view-html-report').click();
+  await expect(page).toHaveURL(new RegExp(`/mztabvalidator/result/${id}/report$`));
+  const report = page.frameLocator('iframe');
+  await expect(report.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+
+  // a row of the features table opens its detail; the report's route follows into the page URL
+  await report.getByRole('tab', { name: /^Features/ }).click();
+  await report.locator('tbody tr').first().click();
+  await expect(page).toHaveURL(/\/report#\/smf\/\d+$/);
+  const smf = /#\/smf\/(\d+)$/.exec(page.url())![1];
+  await expect(report.getByRole('heading', { name: `SMF ${smf}` })).toBeVisible();
+
+  // the browser's back button leaves the detail, forward returns to it
+  await page.goBack({ waitUntil: 'commit' });
+  await expect(report.getByRole('heading', { name: `SMF ${smf}` })).toHaveCount(0);
+  await expect(page).not.toHaveURL(/\/report#\/smf\/\d+$/);
+  await page.goForward({ waitUntil: 'commit' });
+  await expect(report.getByRole('heading', { name: `SMF ${smf}` })).toBeVisible();
+
+  // a reload restores the same detail from the fragment
+  await page.reload();
+  await expect(page).toHaveURL(new RegExp(`/report#/smf/${smf}$`));
+  await expect(report.getByRole('heading', { name: `SMF ${smf}` })).toBeVisible();
+
+  const response = await request.get(`rest/v2/validations/${id}/report?format=html`);
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toMatch(/^text\/html/);
+  expect(await response.text()).toContain('profile-mf-2.1.mzTab');
+
+  // a CV term link of the overview opens OLS in a new tab
+  await report.getByRole('tab', { name: 'Overview' }).click();
+  const popupOpened = page.waitForEvent('popup');
+  await report.locator('a[target=_blank]').first().click();
+  const popup = await popupOpened;
+  await popup.close();
+
+  await request.delete(`rest/v2/validations/${id}`);
+});
