@@ -177,6 +177,9 @@ describe('ReportPage', () => {
     [404, null, 'This result has expired or does not exist.'],
     [409, { message: 'The validation has not finished yet.' }, 'The validation has not finished yet.'],
     [503, null, 'The validation engine is not available. Please try again later.'],
+    [503, { message: 'The validation engine is busy. Please try again shortly.' }, 'The validation engine is busy. Please try again shortly.'],
+    [504, null, 'The report took too long to build.'],
+    [504, { message: 'The report took too long to build.' }, 'The report took too long to build.'],
     [500, null, 'The report could not be built.'],
   ])('showsErrors %s', async (status, body, text) => {
     http.expectOne((r) => r.url.endsWith('/validations/abc')).flush({ id: 'abc', fileName: 'my.mztab' });

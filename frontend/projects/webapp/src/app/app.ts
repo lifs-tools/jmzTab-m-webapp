@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  Router,
+  RouterOutlet,
+} from '@angular/router';
 import { filter, map } from 'rxjs';
 
 import { AppInfoStore } from './core/app-info.store';
@@ -24,7 +31,13 @@ export class App {
    */
   protected readonly hideFooter = toSignal(
     this.router.events.pipe(
-      filter((e) => e instanceof NavigationEnd),
+      filter(
+        (e) =>
+          e instanceof NavigationEnd ||
+          e instanceof NavigationCancel ||
+          e instanceof NavigationError,
+      ),
+      // a failed or cancelled navigation settles too: the footer shows unless the current route hides it
       map(() => {
         let r: ActivatedRouteSnapshot = this.router.routerState.snapshot.root;
         while (r.firstChild) r = r.firstChild;

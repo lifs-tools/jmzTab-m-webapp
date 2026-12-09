@@ -152,8 +152,13 @@ export class ReportPage {
     if (status === 404) {
       missing = true;
       text = 'This result has expired or does not exist.';
-    } else if (status === 503) {
-      text = 'The validation engine is not available. Please try again later.';
+    } else if (status === 503 || status === 504) {
+      // the server says which: busy, not available, or too slow for this file
+      text =
+        (await serverMessage(err as HttpErrorResponse)) ??
+        (status === 503
+          ? 'The validation engine is not available. Please try again later.'
+          : 'The report took too long to build.');
     } else if (status === 409) {
       text = (await serverMessage(err as HttpErrorResponse)) ?? text;
     }

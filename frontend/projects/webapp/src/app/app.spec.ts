@@ -16,6 +16,16 @@ describe('App', () => {
       providers: [provideRouter([
           { path: 'plain', component: Blank },
           { path: 'full', component: Blank, data: { hideFooter: true } },
+          { path: 'denied', component: Blank, canActivate: [() => false] },
+          {
+            path: 'broken',
+            component: Blank,
+            resolve: {
+              x: () => {
+                throw new Error('boom');
+              },
+            },
+          },
         ]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
   });
@@ -47,6 +57,18 @@ describe('App', () => {
     await fixture.whenStable();
     expect(el.querySelector('app-site-footer')).toBeTruthy();
   });
+
+  it.each(['/denied', '/broken'])(
+    'shows the footer when the first navigation to %s is cancelled or fails',
+    async (url) => {
+      const fixture = TestBed.createComponent(App);
+      await TestBed.inject(Router)
+        .navigateByUrl(url)
+        .catch(() => false);
+      await fixture.whenStable();
+      expect((fixture.nativeElement as HTMLElement).querySelector('app-site-footer')).toBeTruthy();
+    },
+  );
 
   it('still renders when app info fails to load', async () => {
     const fixture = TestBed.createComponent(App);
