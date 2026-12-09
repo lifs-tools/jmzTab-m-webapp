@@ -1,6 +1,7 @@
 :host {
   display: flex;
   flex-direction: column;
+  height: calc(100vh - var(--lifs-nav-height));
   height: calc(100dvh - var(--lifs-nav-height));
 }
 .bar {

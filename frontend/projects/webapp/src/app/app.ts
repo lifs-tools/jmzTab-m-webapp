@@ -18,7 +18,10 @@ import { SiteFooterComponent } from './shell/site-footer.component';
 export class App {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
-  /** The deepest active route's `hideFooter` data (full-viewport pages such as the HTML report). */
+  /**
+   * The deepest active route's `hideFooter` data (full-viewport pages such as the HTML report). The
+   * footer stays out until the first NavigationEnd, so that a cold load of such a page does not flash it.
+   */
   protected readonly hideFooter = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
@@ -28,7 +31,7 @@ export class App {
         return r.data['hideFooter'] === true;
       }),
     ),
-    { initialValue: false },
+    { initialValue: true },
   );
 
   constructor() {

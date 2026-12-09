@@ -22,11 +22,18 @@ describe('App', () => {
 
   it('renders the app bar, the router outlet in main, and the footer', async () => {
     const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/plain');
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('app-bar')).toBeTruthy();
     expect(compiled.querySelector('main router-outlet')).toBeTruthy();
     expect(compiled.querySelector('app-site-footer')).toBeTruthy();
+  });
+
+  it('shows no footer before the first navigation has ended', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-site-footer')).toBeNull();
   });
 
   it('hides the footer on a route with hideFooter and shows it elsewhere', async () => {
@@ -46,6 +53,8 @@ describe('App', () => {
     TestBed.inject(HttpTestingController)
       .expectOne((r) => r.url.endsWith('rest/v2/app-info'))
       .flush('down', { status: 503, statusText: 'Service Unavailable' });
+    await fixture.whenStable();
+    await TestBed.inject(Router).navigateByUrl('/plain');
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('app-site-footer')?.textContent).toContain(
