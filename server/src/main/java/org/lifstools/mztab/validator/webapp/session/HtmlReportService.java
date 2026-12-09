@@ -62,6 +62,11 @@ public class HtmlReportService {
             if (!(decision instanceof RouteDecision.Routed routed)) {
                 throw new HtmlReportUnavailableException(declared.orElse(registry.defaultLine()));
             }
+            // an engine known to write no report: do not spool and post the whole upload only to be told so
+            if (registry.lastKnownInfo().getOrDefault(routed.line(), Optional.empty())
+                .map(info -> !info.htmlReport()).orElse(false)) {
+                throw new HtmlReportUnavailableException(routed.line());
+            }
             target = Files.createTempFile("mztab-report-", ".html");
             return routed.engine().htmlReport(upload, record.messages(), record.fileName(), target);
         } catch (RuntimeException | IOException e) {

@@ -126,7 +126,8 @@ class EngineHtmlReportEndpointTest extends EngineContextTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.code").value("internal"));
 
-            assertThat(temporaryFiles()).isEqualTo(before);
+            // only files with this code's prefix, and only new ones: other processes share $TMPDIR
+            assertThat(temporaryFiles()).isSubsetOf(before);
         }
 
         private Set<String> temporaryFiles() throws IOException {

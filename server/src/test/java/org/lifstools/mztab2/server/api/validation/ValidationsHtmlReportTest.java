@@ -105,6 +105,7 @@ class ValidationsHtmlReportTest {
             .andExpect(header().string("Content-Disposition", "attachment; filename=\"lipidomics.mztab-report.html\""))
             .andExpect(header().string("X-Content-Type-Options", "nosniff"))
             .andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(header().string("Content-Security-Policy", CSP))
             .andExpect(header().longValue("Content-Length", 15));
         assertFalse(Files.exists(file), "the temporary report must be deleted");
     }
@@ -156,6 +157,26 @@ class ValidationsHtmlReportTest {
     }
 
     @Test
+    void aReportTimeoutIs504NotUnavailable() throws Exception {
+        UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
+        when(reports.build(any())).thenThrow(new org.lifstools.mztab.validator.webapp.engine.ReportTimeoutException(
+            "2.1", new java.net.SocketTimeoutException("read")));
+        mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html")).andExpect(status().isGatewayTimeout())
+            .andExpect(jsonPath("$.message").value("The report took too long to build."));
+    }
+
+    @Test
+    void aBusyEngineIs503WithTheBusyMessage() throws Exception {
+        UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
+        when(reports.build(any())).thenThrow(new org.lifstools.mztab.validator.webapp.engine.EngineBusyException(
+            java.time.Duration.ofSeconds(5)));
+        mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html"))
+            .andExpect(status().isServiceUnavailable()).andExpect(header().string("Retry-After", "5"))
+            .andExpect(jsonPath("$.message").value(
+                org.lifstools.mztab.validator.webapp.service.validation.SynchronousLimiter.BUSY));
+    }
+
+    @Test
     void anUnknownIdIs404() throws Exception {
         mvc.perform(get("/rest/v2/validations/" + UUID.randomUUID() + "/report?format=html"))
             .andExpect(status().isNotFound());
@@ -184,7 +205,7 @@ class ValidationsHtmlReportTest {
     }
 
     @Test
-    void anIoFailureIsNotA200AndLeavesNoFile() throws Exception {
+    void anIoFailureIsNotA200() throws Exception {
         UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
         when(reports.build(any())).thenThrow(new IOException("disk"));
         var thrown = assertThrows(Exception.class,

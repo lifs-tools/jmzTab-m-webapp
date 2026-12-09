@@ -268,6 +268,16 @@ class EngineClientTest {
     }
 
     @Test
+    void aSlowReportIsATimeoutNotAnUnavailableEngine() throws Exception {
+        server.enqueue(new MockResponse().setBody("late").setHeadersDelay(3, TimeUnit.SECONDS));
+        Path target = tmp.resolve("never.html");
+        ReportTimeoutException e = assertThrows(ReportTimeoutException.class,
+            () -> client(Duration.ofSeconds(1)).htmlReport(file("x"), java.util.List.of(), "f", target));
+        assertEquals("2.0", e.line());
+        assertFalse(Files.exists(target));
+    }
+
+    @Test
     void anotherNotImplementedIsNotTheMissingReport() throws Exception {
         server.enqueue(new MockResponse().setResponseCode(501).setBody("<html>proxy</html>"));
         server.enqueue(new MockResponse().setResponseCode(501).setHeader("Content-Type", "application/json")

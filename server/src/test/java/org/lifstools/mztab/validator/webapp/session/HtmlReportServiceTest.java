@@ -54,6 +54,7 @@ class HtmlReportServiceTest {
     private MockWebServer engine21;
     private FileSystemStorageService storage;
     private HtmlReportService service;
+    private EngineRegistry registry;
 
     @BeforeEach
     void setUp() throws IOException {
@@ -69,7 +70,8 @@ class HtmlReportServiceTest {
             new EnginesProperties.Engine("2.0", engine20.url("/").uri()),
             new EnginesProperties.Engine("2.1", engine21.url("/").uri())), Duration.ofSeconds(2),
             Duration.ofSeconds(5), null);
-        service = new HtmlReportService(storage, new EngineRegistry(engines));
+        registry = new EngineRegistry(engines);
+        service = new HtmlReportService(storage, registry);
     }
 
     @AfterEach
@@ -126,5 +128,46 @@ class HtmlReportServiceTest {
         HtmlReportUnavailableException e = assertThrows(HtmlReportUnavailableException.class,
             () -> service.build(record("MTD\tmzTab-version\t2.0.0-M\n")));
         assertEquals("2.0", e.line());
+    }
+
+    private static java.util.Set<String> spooled() throws IOException {
+        try (var files = Files.list(Path.of(System.getProperty("java.io.tmpdir")))) {
+            return files.map(f -> f.getFileName().toString())
+                .filter(n -> n.startsWith("mztab-report-") || n.endsWith(".mztab")).collect(
+                    java.util.stream.Collectors.toSet());
+        }
+    }
+
+    @Test
+    void aFailingEngineLeavesNeitherTheSpooledUploadNorTheTarget() throws Exception {
+        engine20.enqueue(new MockResponse().setResponseCode(500).setHeader("Content-Type", "application/json")
+            .setBody("{\"code\":\"internal\",\"message\":\"x\"}"));
+        ValidationRecord record = record("MTD\tmzTab-ID\tx\n");
+        java.util.Set<String> before = spooled();
+        assertThrows(org.lifstools.mztab.validator.webapp.engine.EngineUnavailableException.class,
+            () -> service.build(record));
+        assertTrue(before.containsAll(spooled()), "files left behind: " + spooled());
+    }
+
+    @Test
+    void anEngineKnownToWriteNoReportIsNotSentTheUpload() throws Exception {
+        engine20.enqueue(new MockResponse().setHeader("Content-Type", "application/json").setBody(
+            "{\"line\":\"2.0\",\"mzTabVersions\":[\"2.0.0-M\"],\"jmztabmVersion\":\"1.0.8\",\"build\":\"b\","
+            + "\"maxUploadBytes\":1000,\"maxConcurrentJobs\":1,\"htmlReport\":false}"));
+        registry.refresh("2.0");
+        assertEquals(1, engine20.getRequestCount());
+        java.util.Set<String> before = spooled();
+        HtmlReportUnavailableException e = assertThrows(HtmlReportUnavailableException.class,
+            () -> service.build(record("MTD\tmzTab-version\t2.0.0-M\n")));
+        assertEquals("2.0", e.line());
+        assertEquals(1, engine20.getRequestCount(), "only the info request, no upload");
+        assertTrue(before.containsAll(spooled()));
+    }
+
+    @Test
+    void anEngineWithUnknownInfoIsStillTried() throws Exception {
+        engine20.enqueue(new MockResponse().setBody("<html>20</html>"));
+        Files.deleteIfExists(service.build(record("MTD\tmzTab-version\t2.0.0-M\n")));
+        assertEquals(1, engine20.getRequestCount());
     }
 }

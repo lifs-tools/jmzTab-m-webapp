@@ -254,9 +254,10 @@ public class ValidationsApiController {
             ResponseEntity.BodyBuilder response = ResponseEntity.ok()
                 .contentType(new MediaType("text", "html", StandardCharsets.UTF_8)).contentLength(size)
                 .header("X-Content-Type-Options", "nosniff").header(HttpHeaders.CACHE_CONTROL, "no-store");
+            // both dispositions: a downloaded file that is opened from the server's origin must not run unsandboxed
+            response.header("Content-Security-Policy", NEW_TAB_CSP);
             if (inline) {
-                response.header(HttpHeaders.CONTENT_DISPOSITION, "inline").header("Content-Security-Policy",
-                    NEW_TAB_CSP);
+                response.header(HttpHeaders.CONTENT_DISPOSITION, "inline");
             } else {
                 response.header(HttpHeaders.CONTENT_DISPOSITION,
                     attachment(record.fileName() + "-report.html").toString());

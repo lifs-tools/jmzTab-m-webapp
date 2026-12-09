@@ -231,6 +231,7 @@ public class EngineClient {
      * @param target the file to write the report to
      * @return the target, now holding the report
      * @throws HtmlReportUnavailableException if the engine writes no HTML report (HTTP 501)
+     * @throws ReportTimeoutException if the engine did not answer within the job timeout
      */
     public Path htmlReport(Path file, List<ValidationMessage> messages, @Nullable String fileName, Path target) {
         byte[] json;
@@ -251,7 +252,23 @@ public class EngineClient {
             }
             return b.build(fileName == null ? new Object[0] : new Object[] {fileName});
         }).contentType(MediaType.MULTIPART_FORM_DATA).accept(MediaType.TEXT_HTML).body(parts);
-        return convert(request, target);
+        try {
+            return convert(request, target);
+        } catch (EngineUnavailableException e) {
+            if (isTimeout(e.getCause())) {
+                throw new ReportTimeoutException(line, e.getCause());
+            }
+            throw e;
+        }
+    }
+
+    private static boolean isTimeout(Throwable t) {
+        for (int depth = 0; t != null && depth < 10; depth++, t = t.getCause()) {
+            if (t instanceof java.net.http.HttpTimeoutException || t instanceof java.net.SocketTimeoutException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Path convert(RestClient.RequestHeadersSpec<?> request, Path target) {
