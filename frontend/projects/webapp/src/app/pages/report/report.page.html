@@ -1,0 +1,31 @@
+<div class="bar">
+  <a mat-stroked-button data-testid="back-to-result" [routerLink]="['/result', id]">Back to result</a>
+  <span class="bar__name">{{ fileName() }}</span>
+  <span class="bar__actions">
+    <a mat-stroked-button data-testid="open-report" [href]="newTabUrl()" target="_blank" rel="noopener">Open in new tab</a>
+    <a mat-stroked-button data-testid="download-report" [href]="reportUrl">Download HTML report</a>
+  </span>
+</div>
+@if (view() === 'loading') {
+  <div class="state" role="status">
+    <p class="lifs-note">Building the report…</p>
+    <mat-progress-bar mode="indeterminate" />
+  </div>
+}
+@if (view() === 'error') {
+  <div class="state" role="alert">
+    <p class="state-title">{{ error() }}</p>
+    @if (notFound()) {
+      <a mat-stroked-button routerLink="/">Back to the validator</a>
+    }
+  </div>
+} @else if (src(); as url) {
+  <iframe
+    #frame
+    sandbox="allow-scripts allow-downloads allow-popups allow-popups-to-escape-sandbox"
+    [title]="'HTML report of ' + fileName()"
+    [src]="url"
+    [class.hidden]="view() === 'loading'"
+    (load)="loaded()"
+  ></iframe>
+}
