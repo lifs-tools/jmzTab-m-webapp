@@ -26,7 +26,9 @@ import java.util.List;
  * @param build its build identifier
  * @param maxUploadBytes the largest accepted upload
  * @param maxConcurrentJobs how many jobs it runs at once
+ * @param htmlReport whether it writes HTML reports
  */
 public record EngineInfo(String line, List<String> mzTabVersions, String jmztabmVersion, String build,
-    long maxUploadBytes, int maxConcurrentJobs) {
+    long maxUploadBytes, int maxConcurrentJobs,
+    boolean htmlReport) {
 }

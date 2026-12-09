@@ -113,13 +113,15 @@ public class EngineController {
     private final String jmztabmVersion;
     private final long maxUploadBytes;
     private final String build;
+    private final HtmlReports htmlReports;
 
     public EngineController(EngineValidator validator, EngineConverter converter, ValidationStreamWriter streamWriter,
         JobLimiter limiter, ObjectMapper objectMapper, @Value("${engine.line}") String line,
         @Value("${engine.mztab-versions}") String[] mzTabVersions,
         @Value("${engine.jmztabm-version}") String jmztabmVersion,
         @Value("${spring.servlet.multipart.max-file-size:64MB}") DataSize maxUpload,
-        ObjectProvider<BuildProperties> buildProperties) {
+        ObjectProvider<BuildProperties> buildProperties, HtmlReports htmlReports) {
+        this.htmlReports = htmlReports;
         this.validator = validator;
         this.converter = converter;
         this.streamWriter = streamWriter;
@@ -140,7 +142,8 @@ public class EngineController {
         content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = EngineInfo.class)))
     @GetMapping(value = "/info", produces = MediaType.APPLICATION_JSON_VALUE)
     public EngineInfo info() {
-        return new EngineInfo(line, mzTabVersions, jmztabmVersion, build, maxUploadBytes, limiter.maxConcurrent());
+        return new EngineInfo(line, mzTabVersions, jmztabmVersion, build, maxUploadBytes, limiter.maxConcurrent(),
+            htmlReports.available());
     }
 
     @Operation(summary = "validate", description = "Validates one mzTab-M file, tab separated or JSON, and streams "

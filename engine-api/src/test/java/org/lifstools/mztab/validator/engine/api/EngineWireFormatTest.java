@@ -76,7 +76,7 @@ class EngineWireFormatTest {
     @Test
     void errorCodeNames() {
         assertEquals(List.of("unsupported_version", "busy", "invalid_request", "file_too_large", "not_json",
-            "internal"), java.util.Arrays.stream(EngineErrorCode.values()).map(EngineErrorCode::value).toList());
+            "html_report_unavailable", "internal"), java.util.Arrays.stream(EngineErrorCode.values()).map(EngineErrorCode::value).toList());
     }
 
     /** Written exactly as {@code json}, and read back as an equal event of the same type. */

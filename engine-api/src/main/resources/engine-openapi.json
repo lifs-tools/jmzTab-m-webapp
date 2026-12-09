@@ -16,7 +16,7 @@
       "EngineError" : {
         "properties" : {
           "code" : {
-            "enum" : [ "unsupported_version", "busy", "invalid_request", "file_too_large", "not_json", "internal" ],
+            "enum" : [ "unsupported_version", "busy", "invalid_request", "file_too_large", "not_json", "html_report_unavailable", "internal" ],
             "type" : "string"
           },
           "message" : {
@@ -29,6 +29,9 @@
         "properties" : {
           "build" : {
             "type" : "string"
+          },
+          "htmlReport" : {
+            "type" : "boolean"
           },
           "jmztabmVersion" : {
             "type" : "string"
