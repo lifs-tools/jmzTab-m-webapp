@@ -123,7 +123,7 @@ class OpenApiSpecExportTest {
 
     /**
      * jmzTab-m's descriptions carry hints for its own Java code generator
-     * ({@code x-class-extra-annotation}); they are not part of the HTTP
+     * ({@code x-class-extra-annotation}, {@code x-field-extra-annotation}); they are not part of the HTTP
      * contract. What a client needs, that a schema's objects are referenced
      * by id ({@code x-mztab-serialize-by-id}), stays.
      */
@@ -133,17 +133,30 @@ class OpenApiSpecExportTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8))
                 .path("components").path("schemas");
+        // at any depth: schema level (x-class-extra-annotation) and property level (x-field-extra-annotation)
         List<String> hinted = new ArrayList<>();
-        schemas.fields().forEachRemaining(e -> {
-            if (e.getValue().has("x-class-extra-annotation")) {
-                hinted.add(e.getKey());
-            }
-        });
+        collectHints(schemas, "", hinted);
         assertEquals(List.of(), hinted);
         assertTrue(schemas.path("Sample_2_0").path("x-mztab-serialize-by-id").asBoolean(),
                 "Sample_2_0 no longer says it is referenced by id");
         assertTrue(schemas.path("Sample_2_1").path("x-mztab-serialize-by-id").asBoolean(),
                 "Sample_2_1 no longer says it is referenced by id");
+    }
+
+    private static void collectHints(JsonNode node, String path, List<String> hinted) {
+        if (node.isObject()) {
+            node.fields().forEachRemaining(e -> {
+                if (e.getKey().equals("x-class-extra-annotation") || e.getKey().equals("x-field-extra-annotation")) {
+                    hinted.add(path + "/" + e.getKey());
+                } else {
+                    collectHints(e.getValue(), path + "/" + e.getKey(), hinted);
+                }
+            });
+        } else if (node.isArray()) {
+            for (int i = 0; i < node.size(); i++) {
+                collectHints(node.get(i), path + "/" + i, hinted);
+            }
+        }
     }
 
     private static List<String> anyOfRefs(JsonNode schema) {

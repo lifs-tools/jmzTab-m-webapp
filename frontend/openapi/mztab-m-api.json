@@ -2077,8 +2077,7 @@
             "items" : {
               "$ref" : "#/components/schemas/PublicationItem_2_1"
             },
-            "type" : "array",
-            "x-field-extra-annotation" : "@com.fasterxml.jackson.annotation.JsonAlias(\"publicationItems\")"
+            "type" : "array"
           }
         },
         "required" : [ "publication_items" ],
@@ -2202,8 +2201,7 @@
             "items" : {
               "$ref" : "#/components/schemas/Parameter_2_1"
             },
-            "type" : "array",
-            "x-field-extra-annotation" : "@com.fasterxml.jackson.annotation.JsonAlias(\"sampleProcessing\")"
+            "type" : "array"
           }
         },
         "type" : "object",
@@ -3442,8 +3440,7 @@
           },
           "name" : {
             "$ref" : "#/components/schemas/Parameter_2_1",
-            "description" : "A CV or user parameter defining the study variable group.",
-            "x-field-extra-annotation" : "@com.fasterxml.jackson.annotation.JsonAlias(\"parameter\")"
+            "description" : "A CV or user parameter defining the study variable group."
           },
           "study_variable_refs" : {
             "default" : [ ],
