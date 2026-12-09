@@ -223,6 +223,62 @@ public class EngineController {
         }
     }
 
+    @Operation(summary = "htmlReport", description = "Writes the jmzTab-m HTML report of a file and the validation "
+        + "messages given for it, as one self-contained page in the LIFS theme. A tab separated file is parsed "
+        + "structurally, without a mapping; a file that gives no model, or a JSON file that is no mzTab-M model, "
+        + "gets a report of the messages alone. Only engines whose line ships the report module serve it (see "
+        + "htmlReport of GET /info).")
+    @ApiResponse(responseCode = "200", description = "The report",
+        content = @Content(mediaType = "text/html"))
+    @ApiResponse(responseCode = "400", description = "A parameter or part is invalid (invalid_request), or the file "
+        + "declares a version of another line (unsupported_version)",
+        content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = EngineError.class)))
+    @ApiResponse(responseCode = "413", description = "The file is larger than the upload limit (file_too_large)",
+        content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = EngineError.class)))
+    @ApiResponse(responseCode = "501", description = "This engine has no HTML report (html_report_unavailable)",
+        content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = EngineError.class)))
+    @ApiResponse(responseCode = "503", description = "The engine is busy (busy); retry after Retry-After seconds",
+        content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = EngineError.class)))
+    @PostMapping(value = "/reports/html", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public void htmlReport(
+        @Parameter(description = "The mzTab-M file, tab separated or JSON; at most the upload limit of GET /info")
+        @RequestPart("file") MultipartFile file,
+        @Parameter(description = "The validation messages to show, a JSON array of the contract's ValidationMessage")
+        @RequestPart("messages") List<ValidationMessage> messages,
+        @Parameter(description = "The name of the file, shown as the report's source")
+        @RequestParam(name = "fileName", required = false) @Nullable String fileName,
+        HttpServletResponse response) throws IOException {
+        if (!htmlReports.available()) {
+            throw new EngineException(HttpStatus.NOT_IMPLEMENTED, EngineErrorCode.HTML_REPORT_UNAVAILABLE,
+                "This engine has no HTML report.");
+        }
+        if (file.getSize() > maxUploadBytes) {
+            throw new MaxUploadSizeExceededException(maxUploadBytes);
+        }
+        Path upload = null;
+        try (JobLimiter.Permit permit = acquire()) {
+            upload = spool(file, ".mztab");
+            boolean json = MzTabVersionDetector.isJson(upload);
+            requireLine(declaredVersion(upload, json));
+            MzTab model;
+            if (json) {
+                try (InputStream in = Files.newInputStream(upload)) {
+                    model = objectMapper.readValue(in, MzTab.class);
+                } catch (JsonProcessingException e) {
+                    log.info("The JSON upload could not be read for the report: {}", e.getOriginalMessage());
+                    model = null;
+                }
+            } else {
+                model = validator.validate(upload, ValidationLevel.ERROR, 100, null).mzTab();
+            }
+            requireLine(model);
+            response.setContentType("text/html;charset=UTF-8");
+            htmlReports.write(model, messages, fileName, response.getOutputStream());
+        } finally {
+            deleteQuietly(upload);
+        }
+    }
+
     @Operation(summary = "fieldRules", description = "Lists the rules of a CV mapping, each with the field it is "
         + "about, its requirement, its terms and, if a file is given, whether the file has the field. A rule's "
         + "field is present when the file's model has a value at the rule's path. The presence is null for every "

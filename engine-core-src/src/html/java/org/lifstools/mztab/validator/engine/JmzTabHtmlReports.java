@@ -49,7 +49,8 @@ public class JmzTabHtmlReports implements HtmlReports {
         OutputStream out) throws IOException {
         List<org.lifstools.mztab2.model.ValidationMessage> converted = messages.stream()
             .map(m -> mapper.convertValue(m, org.lifstools.mztab2.model.ValidationMessage.class)).toList();
-        new MzTabHtmlWriter(HtmlReportOptions.defaults().withPlotly(PlotlyMode.INLINE).withSourceFileName(fileName))
+        new MzTabHtmlWriter(HtmlReportOptions.defaults().withPlotly(PlotlyMode.INLINE).withSourceFileName(fileName)
+                .withExtraCss(LifsReportTheme.css()))
             .write(mzTab, converted, out);
     }
 }
