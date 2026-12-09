@@ -552,6 +552,9 @@
           "available" : {
             "type" : "boolean"
           },
+          "htmlReport" : {
+            "type" : "boolean"
+          },
           "jmztabmVersion" : {
             "type" : [ "string", "null" ]
           },
@@ -5023,6 +5026,15 @@
             "default" : "csv",
             "type" : "string"
           }
+        }, {
+          "description" : "For format=html: attachment downloads the report, inline serves it for a sandboxed new tab",
+          "in" : "query",
+          "name" : "disposition",
+          "required" : false,
+          "schema" : {
+            "default" : "attachment",
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -5036,7 +5048,7 @@
             "description" : "OK"
           }
         },
-        "summary" : "Downloads the validation messages as CSV or JSON, or the problems and how to fix them as Markdown",
+        "summary" : "Downloads the validation messages as CSV or JSON, the problems and how to fix them as Markdown, or the report as HTML",
         "tags" : [ "validations" ]
       }
     },
