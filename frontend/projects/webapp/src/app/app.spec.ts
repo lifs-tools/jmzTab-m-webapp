@@ -1,15 +1,22 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Component } from '@angular/core';
+import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
 import { ValidationsService } from './api/services/validations.service';
+
+@Component({ template: '' })
+class Blank {}
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([
+          { path: 'plain', component: Blank },
+          { path: 'full', component: Blank, data: { hideFooter: true } },
+        ]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
   });
 
@@ -20,6 +27,18 @@ describe('App', () => {
     expect(compiled.querySelector('app-bar')).toBeTruthy();
     expect(compiled.querySelector('main router-outlet')).toBeTruthy();
     expect(compiled.querySelector('app-site-footer')).toBeTruthy();
+  });
+
+  it('hides the footer on a route with hideFooter and shows it elsewhere', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const el = fixture.nativeElement as HTMLElement;
+    await router.navigateByUrl('/full');
+    await fixture.whenStable();
+    expect(el.querySelector('app-site-footer')).toBeNull();
+    await router.navigateByUrl('/plain');
+    await fixture.whenStable();
+    expect(el.querySelector('app-site-footer')).toBeTruthy();
   });
 
   it('still renders when app info fails to load', async () => {

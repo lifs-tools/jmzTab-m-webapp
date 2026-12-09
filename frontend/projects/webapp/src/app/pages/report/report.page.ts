@@ -25,14 +25,16 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { EMPTY, Observable, catchError, distinctUntilChanged, from, map, merge, switchMap, tap } from 'rxjs';
 
 import { ValidationsService } from '../../api/services/validations.service';
 import { quietRequest } from '../../core/http-error.interceptor';
-import { routeFromMessage } from './report-bridge';
+import { ROUTE_HASH, routeFromMessage } from './report-bridge';
 
 type View = 'loading' | 'ready' | 'error';
 
@@ -50,26 +52,26 @@ export class ReportPage {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly route = inject(ActivatedRoute);
   private readonly frame = viewChild<ElementRef<HTMLIFrameElement>>('frame');
 
-  protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
-  private readonly initialFragment = inject(ActivatedRoute).snapshot.fragment;
-
+  protected readonly id = signal('');
   protected readonly view = signal<View>('loading');
   protected readonly src = signal<SafeResourceUrl | null>(null);
   protected readonly fileName = signal('');
   protected readonly error = signal('');
   protected readonly notFound = signal(false);
-  private readonly fragment = signal<string | null>(this.initialFragment);
+  private readonly fragment = signal<string | null>(null);
 
-  protected readonly reportUrl = `rest/v2/validations/${this.id}/report?format=html`;
+  protected readonly reportUrl = computed(() => `rest/v2/validations/${this.id()}/report?format=html`);
   protected readonly newTabUrl = computed(() => {
     const f = this.fragment();
-    return `${this.reportUrl}&disposition=inline${f ? '#' + f : ''}`;
+    return `${this.reportUrl()}&disposition=inline${f ? '#' + f : ''}`;
   });
 
   private blobUrl: string | null = null;
   private destroyed = false;
+  private first = true;
 
   constructor() {
     // Before the frame has a src, so the report's initial-render post is not missed.
@@ -87,20 +89,47 @@ export class ReportPage {
       this.revoke();
     });
 
-    this.api.getValidation({ id: this.id }, quietRequest()).subscribe({
-      next: (record) => this.fileName.set(record.fileName ?? ''),
-      error: () => undefined, // the bar just lacks the file name; the report request reports real failures
-    });
-    this.http.get(this.reportUrl, { responseType: 'blob', context: quietRequest() }).subscribe({
-      next: (blob) => this.show(blob),
-      error: (err: unknown) => void this.fail(err),
-    });
+    // Angular reuses this component between /result/a/report and /result/b/report; switchMap cancels the old requests.
+    this.route.paramMap
+      .pipe(
+        map((p) => p.get('id') ?? ''),
+        distinctUntilChanged(),
+        switchMap((id) => this.load(id)),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
   }
 
   /** The iframe's load event; the initial about:blank load (no src yet) does not end the loading state. */
   protected loaded(): void {
     if (this.src() === null || this.destroyed) return;
     this.view.set('ready');
+  }
+
+  private load(id: string): Observable<unknown> {
+    this.revoke();
+    this.id.set(id);
+    this.view.set('loading');
+    this.src.set(null);
+    this.fileName.set('');
+    this.error.set('');
+    this.notFound.set(false);
+    // The fragment of the address applies to the first load only, and only when it is a route of the report.
+    const initial = this.first ? this.route.snapshot.fragment : null;
+    this.first = false;
+    this.fragment.set(initial !== null && ROUTE_HASH.test('#' + initial) ? initial : null);
+
+    const record$ = this.api.getValidation({ id }, quietRequest()).pipe(
+      tap((record) => this.fileName.set(record.fileName ?? '')),
+      catchError(() => EMPTY), // the bar just lacks the file name; the report request reports real failures
+    );
+    const report$ = this.http
+      .get(`rest/v2/validations/${id}/report?format=html`, { responseType: 'blob', context: quietRequest() })
+      .pipe(
+        tap((blob) => this.show(blob)),
+        catchError((err: unknown) => from(this.fail(id, err))),
+      );
+    return merge(record$, report$);
   }
 
   private show(blob: Blob): void {
@@ -116,18 +145,20 @@ export class ReportPage {
     this.blobUrl = null;
   }
 
-  private async fail(err: unknown): Promise<void> {
+  private async fail(id: string, err: unknown): Promise<void> {
     const status = err instanceof HttpErrorResponse ? err.status : 0;
     let text = 'The report could not be built.';
+    let missing = false;
     if (status === 404) {
-      this.notFound.set(true);
+      missing = true;
       text = 'This result has expired or does not exist.';
     } else if (status === 503) {
       text = 'The validation engine is not available. Please try again later.';
     } else if (status === 409) {
       text = (await serverMessage(err as HttpErrorResponse)) ?? text;
     }
-    if (this.destroyed) return;
+    if (this.destroyed || this.id() !== id) return;
+    this.notFound.set(missing);
     this.error.set(text);
     this.view.set('error');
   }

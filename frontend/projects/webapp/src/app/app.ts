@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, effect, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 
 import { AppInfoStore } from './core/app-info.store';
 import { MatomoService } from './core/matomo.service';
@@ -15,6 +17,19 @@ import { SiteFooterComponent } from './shell/site-footer.component';
 })
 export class App {
   private readonly document = inject(DOCUMENT);
+  private readonly router = inject(Router);
+  /** The deepest active route's `hideFooter` data (full-viewport pages such as the HTML report). */
+  protected readonly hideFooter = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => {
+        let r: ActivatedRouteSnapshot = this.router.routerState.snapshot.root;
+        while (r.firstChild) r = r.firstChild;
+        return r.data['hideFooter'] === true;
+      }),
+    ),
+    { initialValue: false },
+  );
 
   constructor() {
     const appInfo = inject(AppInfoStore);

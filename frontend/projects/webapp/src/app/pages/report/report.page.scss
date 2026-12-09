@@ -1,19 +1,21 @@
 :host {
-  --report-bar-height: 56px;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--lifs-nav-height));
 }
 .bar {
   box-sizing: border-box;
-  height: var(--report-bar-height);
+  flex: 0 0 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  padding: 0 32px;
+  gap: 10px 14px;
+  padding: 10px 32px;
   border-bottom: 1px solid var(--lifs-line);
   background: var(--lifs-paper);
 }
 .bar__name {
-  flex: 1;
+  flex: 1 1 12ch;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -43,10 +45,11 @@
 iframe {
   display: block;
   width: 100%;
-  height: calc(100vh - var(--lifs-nav-height) - var(--report-bar-height));
+  flex: 1 1 auto;
+  min-height: 0;
   border: 0;
   background: #fff;
 }
 iframe.hidden {
-  height: 0;
+  flex: 0 0 0;
 }

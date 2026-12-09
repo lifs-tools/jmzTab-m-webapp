@@ -18,6 +18,7 @@ export const routes: Routes = [
   {
     path: 'result/:id/report',
     title: pageTitle('/result/:id/report'),
+    data: { hideFooter: true },
     loadComponent: () => import('./pages/report/report.page').then((m) => m.ReportPage),
   },
   {
