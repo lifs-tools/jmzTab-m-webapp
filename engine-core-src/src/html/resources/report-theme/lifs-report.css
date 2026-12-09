@@ -19,6 +19,7 @@
  * frontend/projects/webapp/src/styles/_lifs-tokens.scss (a test compares them). A font URL written with the font: scheme is replaced by the
  * engine with the inlined font. The webapp has no dark mode, so the dark block repeats the light values.
  * --fg and --border are read by the plots as colours: they must be literal hex values.
+ * Fonts: IBM Plex Sans, IBM Plex Mono and Space Grotesk, each under the SIL Open Font License 1.1 (openfontlicense.org).
  */
 @font-face { font-family: 'IBM Plex Sans'; font-weight: 400; font-style: normal; font-display: swap;
   src: url(font:ibm-plex-sans-latin-400-normal.woff2) format("woff2"); }

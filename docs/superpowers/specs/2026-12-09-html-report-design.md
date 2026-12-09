@@ -23,7 +23,8 @@ People who validate a file in the webapp should be able to:
 - **Navigation is part of the page.**
   - The page URL follows the report: `result/:id/report#/smf/12`.
   - Reloading, sharing or bookmarking that URL opens the report at the same place.
-  - The browser's Back and Forward step through the report.
+  - The browser's Back and Forward step through the report. This does not hold after a reload of the report page
+    (known limitation; the follow-up changes the bridge contract).
 - **External links work.** The report's links to OLS, identifiers and URIs open in a new, unsandboxed tab.
 - **Entry points.** On the result page, "Download report" offers **HTML report**, and a **View HTML report** button
   opens the report page.
@@ -50,6 +51,8 @@ People who validate a file in the webapp should be able to:
 
 - The report's scripts never run with the webapp's origin. The iframe has no `allow-same-origin`, and the new-tab
   response carries a `sandbox` CSP. A flaw in the viewer must not reach the webapp's session, cookies, storage or API.
+- The browser's "Open frame in new tab" on the blob frame loads the report top-level without the sandbox (only the
+  report's own meta CSP applies). Accepted: it needs a user action plus a flaw in the viewer.
 - The report makes no network request. Plotly is inlined (`PlotlyMode.INLINE`), the fonts are embedded,
   `connect-src` stays `'none'`, and the bridge carries routes, never data.
 - A downloaded report behaves exactly as today when it is not in a frame. The bridge does nothing outside a frame.
