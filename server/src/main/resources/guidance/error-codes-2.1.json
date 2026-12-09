@@ -147,6 +147,34 @@
   "level" : "Error",
   "keyword" : "MZTabProfile"
 }, {
+  "code" : 1039,
+  "level" : "Warn",
+  "keyword" : "ParamCvLabelMismatch"
+}, {
+  "code" : 1040,
+  "level" : "Warn",
+  "keyword" : "URINotAbsolute"
+}, {
+  "code" : 1041,
+  "level" : "Warn",
+  "keyword" : "ValueWhitespace"
+}, {
+  "code" : 1042,
+  "level" : "Warn",
+  "keyword" : "MZTabVersionUnsupported"
+}, {
+  "code" : 1043,
+  "level" : "Warn",
+  "keyword" : "ChemicalStructureSyntax"
+}, {
+  "code" : 1044,
+  "level" : "Warn",
+  "keyword" : "DatabasePrefix"
+}, {
+  "code" : 1045,
+  "level" : "Warn",
+  "keyword" : "TrailingEmptyCells"
+}, {
   "code" : 2000,
   "level" : "Error",
   "keyword" : "NULL"
@@ -423,9 +451,85 @@
   "level" : "Error",
   "keyword" : "ReferenceBeforeDefinition"
 }, {
+  "code" : 2069,
+  "level" : "Warn",
+  "keyword" : "DatabaseIdentifierPrefix"
+}, {
+  "code" : 2070,
+  "level" : "Error",
+  "keyword" : "StudyVariableValueDatatype"
+}, {
+  "code" : 2071,
+  "level" : "Error",
+  "keyword" : "StudyVariableGroupDatatype"
+}, {
+  "code" : 2072,
+  "level" : "Warn",
+  "keyword" : "MzTabVersionMismatch"
+}, {
+  "code" : 2073,
+  "level" : "Info",
+  "keyword" : "ProfileMSFDeclared"
+}, {
+  "code" : 2074,
+  "level" : "Error",
+  "keyword" : "StudyVariableNameNotParameter"
+}, {
+  "code" : 2075,
+  "level" : "Info",
+  "keyword" : "UpgradeVersion"
+}, {
+  "code" : 2076,
+  "level" : "Info",
+  "keyword" : "UpgradeVersionMoved"
+}, {
+  "code" : 2077,
+  "level" : "Info",
+  "keyword" : "UpgradeProfile"
+}, {
+  "code" : 2078,
+  "level" : "Info",
+  "keyword" : "UpgradeFactorsToGroup"
+}, {
+  "code" : 2079,
+  "level" : "Warn",
+  "keyword" : "UpgradeFactorsRemoved"
+}, {
+  "code" : 2080,
+  "level" : "Info",
+  "keyword" : "UpgradeNullFactors"
+}, {
+  "code" : 2081,
+  "level" : "Info",
+  "keyword" : "UpgradeDefaultGroup"
+}, {
+  "code" : 2082,
+  "level" : "Info",
+  "keyword" : "UpgradeTrailingCells"
+}, {
+  "code" : 2083,
+  "level" : "Info",
+  "keyword" : "UpgradePlaceholderSml"
+}, {
+  "code" : 2084,
+  "level" : "Warn",
+  "keyword" : "UpgradeInputWarning"
+}, {
+  "code" : 2085,
+  "level" : "Info",
+  "keyword" : "UpgradeNotNeeded"
+}, {
+  "code" : 2086,
+  "level" : "Error",
+  "keyword" : "UpgradeRefused"
+}, {
   "code" : 3000,
   "level" : "Warn",
   "keyword" : "Species"
+}, {
+  "code" : 3002,
+  "level" : "Warn",
+  "keyword" : "Smiles"
 }, {
   "code" : 3005,
   "level" : "Warn",
@@ -502,4 +606,12 @@
   "code" : 3023,
   "level" : "Warn",
   "keyword" : "CvDeclaredTwice"
+}, {
+  "code" : 3024,
+  "level" : "Error",
+  "keyword" : "CvTermNotFound"
+}, {
+  "code" : 3025,
+  "level" : "Warn",
+  "keyword" : "CvTermsFromLatestRelease"
 } ]
