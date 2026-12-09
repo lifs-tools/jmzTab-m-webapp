@@ -132,8 +132,8 @@ The changes are made on `master` and cherry-picked to `1.0.x`.
 The response is `text/html;charset=UTF-8`. The endpoint runs under the same job limiter and job timeout as validations.
 
 **Model.**
-- A JSON upload is read into the model with the same reader as `/validations`. The builder extracts that reading
-  from `EngineController` into a shared helper.
+- A JSON upload is read into the model the way `/validations` reads it: `objectMapper.readValue(in, MzTab.class)`.
+  A `JsonProcessingException` gives no model.
 - A tab-separated upload is parsed with `EngineValidator.validate(file, ERROR, maxErrors, null)`: structural only, no
   mapping.
 - If either gives no model, the report is written with `mzTab = null`, which is a messages-only report.
