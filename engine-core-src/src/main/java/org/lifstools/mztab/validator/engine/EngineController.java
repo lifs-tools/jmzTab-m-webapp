@@ -30,6 +30,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -256,26 +257,36 @@ public class EngineController {
             throw new MaxUploadSizeExceededException(maxUploadBytes);
         }
         Path upload = null;
-        try (JobLimiter.Permit permit = acquire()) {
-            upload = spool(file, ".mztab");
-            boolean json = MzTabVersionDetector.isJson(upload);
-            requireLine(declaredVersion(upload, json));
-            MzTab model;
-            if (json) {
-                try (InputStream in = Files.newInputStream(upload)) {
-                    model = objectMapper.readValue(in, MzTab.class);
-                } catch (JsonProcessingException e) {
-                    log.info("The JSON upload could not be read for the report: {}", e.getOriginalMessage());
-                    model = null;
+        Path report = null;
+        try {
+            // the report is written in full before anything is sent, so a failure gives an error, not a cut page
+            try (JobLimiter.Permit permit = acquire()) {
+                upload = spool(file, ".mztab");
+                boolean json = MzTabVersionDetector.isJson(upload);
+                requireLine(declaredVersion(upload, json));
+                MzTab model;
+                if (json) {
+                    try (InputStream in = Files.newInputStream(upload)) {
+                        model = objectMapper.readValue(in, MzTab.class);
+                    } catch (JsonProcessingException e) {
+                        log.info("The JSON upload could not be read for the report: {}", e.getOriginalMessage());
+                        model = null;
+                    }
+                } else {
+                    model = validator.validate(upload, ValidationLevel.ERROR, 100, null).mzTab();
                 }
-            } else {
-                model = validator.validate(upload, ValidationLevel.ERROR, 100, null).mzTab();
+                requireLine(model);
+                report = Files.createTempFile("mztab-validation-", ".html");
+                try (OutputStream out = Files.newOutputStream(report)) {
+                    htmlReports.write(model, messages, fileName, out);
+                }
             }
-            requireLine(model);
             response.setContentType("text/html;charset=UTF-8");
-            htmlReports.write(model, messages, fileName, response.getOutputStream());
+            response.setContentLengthLong(Files.size(report));
+            Files.copy(report, response.getOutputStream());
         } finally {
             deleteQuietly(upload);
+            deleteQuietly(report);
         }
     }
 

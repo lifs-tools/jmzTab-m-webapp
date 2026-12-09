@@ -59,9 +59,19 @@ class JmzTabHtmlReportsTest {
         reports.write(null, List.of(message), "source_probe.mztab", out);
         String html = out.toString(StandardCharsets.UTF_8);
 
-        assertThat(html).contains("code_probe", "cross_check", "message_probe", "4711", "suggestion_probe",
-            "rule_probe", "exp_mass_to_charge_probe", "ms_run[1]-location_probe", "ms_run_group_probe",
-            "/smallMoleculeSummary/probe", "source_probe.mztab");
+        String data = embeddedData(html);
+        assertThat(data).contains("\"code\":\"code_probe\"", "\"category\":\"cross_check\"",
+            "\"message_type\":\"warn\"", "\"message\":\"message_probe\"", "\"line_number\":4711",
+            "\"suggestion\":\"suggestion_probe\"", "\"rule_id\":\"rule_probe\"", "\"section\":\"sml\"",
+            "\"row_index\":7", "\"column\":\"exp_mass_to_charge_probe\"",
+            "\"metadata_key\":\"ms_run[1]-location_probe\"", "\"metadata_group\":\"ms_run_group_probe\"",
+            "\"element_path\":\"/smallMoleculeSummary/probe\"", "\"source_file\":\"source_probe.mztab\"");
         assertThat(html).as("the report's message has no cause").doesNotContain("cause_probe");
+    }
+
+    /** The JSON block of the report page; the inlined Plotly code elsewhere in the page would match any number. */
+    private static String embeddedData(String html) {
+        int start = html.indexOf('>', html.indexOf("id=\"mztab-data\"")) + 1;
+        return html.substring(start, html.indexOf("</script>", start));
     }
 }

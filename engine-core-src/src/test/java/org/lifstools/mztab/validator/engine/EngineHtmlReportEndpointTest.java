@@ -17,18 +17,30 @@ package org.lifstools.mztab.validator.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
@@ -89,9 +101,46 @@ class EngineHtmlReportEndpointTest extends EngineContextTest {
         }
     }
 
+    /** A report writer that fails after it has written some bytes. */
+    @Nested
+    class FailingWriter {
+
+        @MockitoBean
+        HtmlReports htmlReports;
+
+        @Autowired
+        MockMvc mvc;
+
+        @Test
+        void aFailureWhileWritingIsAnErrorAndLeavesNoTemporaryFile() throws Exception {
+            when(htmlReports.available()).thenReturn(true);
+            doAnswer(invocation -> {
+                OutputStream out = invocation.getArgument(3);
+                out.write("<html>half a report".getBytes(StandardCharsets.UTF_8));
+                throw new IOException("disk full");
+            }).when(htmlReports).write(any(), any(), any(), any());
+            Set<String> before = temporaryFiles();
+
+            mvc.perform(request(ofThisLine(Fixtures.LIPIDOMICS)))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.code").value("internal"));
+
+            assertThat(temporaryFiles()).isEqualTo(before);
+        }
+
+        private Set<String> temporaryFiles() throws IOException {
+            try (Stream<Path> files = Files.list(Path.of(System.getProperty("java.io.tmpdir")))) {
+                return files.map(f -> f.getFileName().toString()).filter(n -> n.startsWith("mztab-validation-"))
+                    .collect(Collectors.toSet());
+            }
+        }
+    }
+
     private String report(byte[] file) throws Exception {
         var result = mvc.perform(request(file)).andExpect(status().isOk()).andReturn().getResponse();
         assertThat(result.getContentType()).isEqualToIgnoringCase("text/html;charset=UTF-8");
+        assertThat(result.getContentLengthLong()).isEqualTo(result.getContentAsByteArray().length);
         return result.getContentAsString(StandardCharsets.UTF_8);
     }
 

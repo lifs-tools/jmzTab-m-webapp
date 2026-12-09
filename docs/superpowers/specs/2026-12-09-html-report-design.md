@@ -145,7 +145,7 @@ validation does not change the model.
 **Messages.**
 - Each contract `ValidationMessage` is converted to `org.lifstools.mztab2.model.ValidationMessage` with the engine's
   Jackson mapper (`convertValue`), ignoring unknown properties. This is the reverse of `EngineValidator.converted`.
-- `cause` and `rule_id` are dropped.
+- Only `cause` is dropped; the model has `ruleId` and the viewer shows it.
 - The messages are as capped as on the result page; there is no "omitted" banner.
 
 **Options.**
