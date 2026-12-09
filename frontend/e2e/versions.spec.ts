@@ -15,6 +15,7 @@
  */
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { basename } from 'node:path';
 
 import {
   MZTAB_21,
@@ -141,7 +142,9 @@ test('the HTML report of a 2.1 file opens in a frame and follows its navigation'
   await expect(report.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
 
   // a row of the features table opens its detail; the report's route follows into the page URL
-  await report.getByRole('tab', { name: /^Features/ }).click();
+  const features = report.getByRole('tab', { name: /^Features/ });
+  await features.click();
+  await expect(features).toHaveAttribute('aria-selected', 'true');
   await report.locator('tbody tr').first().click();
   await expect(page).toHaveURL(/\/report#\/smf\/\d+$/);
   const smf = /#\/smf\/(\d+)$/.exec(page.url())![1];
@@ -162,14 +165,36 @@ test('the HTML report of a 2.1 file opens in a frame and follows its navigation'
   const response = await request.get(`rest/v2/validations/${id}/report?format=html`);
   expect(response.status()).toBe(200);
   expect(response.headers()['content-type']).toMatch(/^text\/html/);
-  expect(await response.text()).toContain('profile-mf-2.1.mzTab');
+  expect(await response.text()).toContain(basename(MZTAB_21));
 
   // a CV term link of the overview opens OLS in a new tab
   await report.getByRole('tab', { name: 'Overview' }).click();
   const popupOpened = page.waitForEvent('popup');
-  await report.locator('a[target=_blank]').first().click();
+  const external = report.locator('a[target=_blank]').first();
+  await expect(external).toHaveAttribute('href', /ols/);
+  await external.click();
   const popup = await popupOpened;
   await popup.close();
 
+  await request.delete(`rest/v2/validations/${id}`);
+});
+
+// Known defect: in-frame fragment navigations add joint-history entries owned by an iframe instance
+// that a reload replaces, so Back after a reload does not leave the detail at once.
+test.fixme('Back after a reload of the report page leaves the detail', async ({ page, request }) => {
+  await page.goto('');
+  await chooseFile(page, MZTAB_21);
+  await chooseNoProfile(page);
+  const id = await submitAndAwaitResult(page);
+  await page.getByTestId('view-html-report').click();
+  const report = page.frameLocator('iframe');
+  await report.getByRole('tab', { name: /^Features/ }).click();
+  await report.locator('tbody tr').first().click();
+  await expect(page).toHaveURL(/\/report#\/smf\/\d+$/);
+  const smf = /#\/smf\/(\d+)$/.exec(page.url())![1];
+  await page.reload();
+  await expect(report.getByRole('heading', { name: `SMF ${smf}` })).toBeVisible();
+  await page.goBack({ waitUntil: 'commit' });
+  await expect(report.getByRole('heading', { name: `SMF ${smf}` })).toHaveCount(0);
   await request.delete(`rest/v2/validations/${id}`);
 });
