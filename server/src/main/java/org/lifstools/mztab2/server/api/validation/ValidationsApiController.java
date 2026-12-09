@@ -197,10 +197,27 @@ public class ValidationsApiController {
     }
 
     @Operation(operationId = "getValidationReport", summary = "Downloads the validation messages as CSV or JSON, the problems and how to fix them as Markdown, or the report as HTML")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+            description = "The requested format; text/html for format=html",
+            content = {@io.swagger.v3.oas.annotations.media.Content(mediaType = "text/html",
+                schema = @Schema(type = "string")),
+                @io.swagger.v3.oas.annotations.media.Content(mediaType = "text/csv", schema = @Schema(type = "string")),
+                @io.swagger.v3.oas.annotations.media.Content(mediaType = "text/markdown",
+                    schema = @Schema(type = "string")),
+                @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json")}),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
+            description = "The validation has not finished, or the engine of its line writes no HTML report"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503",
+            description = "The engine is busy or not available"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "504",
+            description = "The engine did not finish the report in time")})
     @GetMapping("/validations/{id}/report")
     public ResponseEntity<?> getValidationReport(@PathVariable("id") String id,
+        @Parameter(schema = @Schema(allowableValues = {"csv", "json", "md", "html"}, defaultValue = "csv"))
         @RequestParam(value = "format", defaultValue = "csv") String format,
-        @Parameter(description = "For format=html: attachment downloads the report, inline serves it for a sandboxed new tab")
+        @Parameter(description = "For format=html: attachment downloads the report, inline serves it for a sandboxed new tab",
+            schema = @Schema(allowableValues = {"attachment", "inline"}, defaultValue = "attachment"))
         @RequestParam(value = "disposition", defaultValue = "attachment") String disposition) throws IOException {
         ValidationRecord record = record(id);
         String f = format.toLowerCase(Locale.ROOT);
