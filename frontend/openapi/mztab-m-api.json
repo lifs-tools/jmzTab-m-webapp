@@ -4305,7 +4305,7 @@
           "name" : "id",
           "required" : true,
           "schema" : {
-            "pattern" : "^[A-Za-z0-9._-]{1,100}$",
+            "pattern" : "^[A-Za-z0-9._+-]{1,100}$",
             "type" : "string"
           }
         } ],
@@ -4333,7 +4333,7 @@
           "name" : "id",
           "required" : true,
           "schema" : {
-            "pattern" : "^[A-Za-z0-9._-]{1,100}$",
+            "pattern" : "^[A-Za-z0-9._+-]{1,100}$",
             "type" : "string"
           }
         } ],
@@ -4361,7 +4361,7 @@
           "name" : "id",
           "required" : true,
           "schema" : {
-            "pattern" : "^[A-Za-z0-9._-]{1,100}$",
+            "pattern" : "^[A-Za-z0-9._+-]{1,100}$",
             "type" : "string"
           }
         } ],

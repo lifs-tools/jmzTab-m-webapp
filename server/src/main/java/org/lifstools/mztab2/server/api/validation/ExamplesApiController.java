@@ -54,8 +54,13 @@ public class ExamplesApiController {
 
     static final String FETCH_FAILED = "The example file could not be downloaded.";
     static final String UNKNOWN_EXAMPLE = "Unknown example.";
-    /** An example id in a path; every configured name matches it. */
-    static final String ID_PATTERN = "^[A-Za-z0-9._-]{1,100}$";
+    /**
+     * An example id in a path; every configured name matches it. A {@code +} is allowed: the HUPO-PSI example files
+     * keep their upstream names, such as {@code xcms+MsIO_0.0.11_MTBLS1820_onlySMF_v2.1.mztab}.
+     */
+    static final String ID_PATTERN = "^[A-Za-z0-9._+-]{1,100}$";
+    /** The name of a bundled example: an id without {@code +}, as {@link ExampleFetcher} reads bundled files. */
+    static final String BUNDLED_NAME_PATTERN = "^[A-Za-z0-9._-]{1,100}$";
 
     private static final MediaType TEXT_PLAIN_UTF8 = new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8);
 
@@ -168,7 +173,7 @@ public class ExamplesApiController {
     private ExampleDto dto(ExampleFile f) {
         boolean bundled = tutorials.content(f.getName()).isPresent();
         // absolute, like the Location of a validation: a REST client resolves a relative URI against the request
-        // URL; a bundled example's name matches ID_PATTERN (checked at startup), so it is a safe path segment
+        // URL; a bundled example's name matches BUNDLED_NAME_PATTERN (checked at startup), a safe path segment
         URI uri = bundled ? ServletUriComponentsBuilder.fromCurrentContextPath().path("/rest/v2/examples/{id}/content")
             .buildAndExpand(f.getName()).toUri() : f.getUri();
         return new ExampleDto(f.getName(), f.getName(), f.getSection(), f.getDescription(), f.getVersion(),

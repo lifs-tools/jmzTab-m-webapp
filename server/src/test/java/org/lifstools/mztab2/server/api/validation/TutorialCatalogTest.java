@@ -156,7 +156,8 @@ class TutorialCatalogTest {
 
     @Test
     void failsStartupOnNamesThatAreNoPathSegment() {
-        for (String name : List.of("..", "a b.mztab", "a/b.mztab", "x".repeat(101))) {
+        // a "+" is fine in an example id, but bundled files are read by the stricter name
+        for (String name : List.of("..", "a b.mztab", "a/b.mztab", "a+b.mztab", "x".repeat(101))) {
             assertThrows(IllegalStateException.class,
                 () -> catalog(example(name, "classpath:tutorial/fixture-2.0.mztab", null)), name);
         }
