@@ -648,7 +648,7 @@
   "fix" : "Define smallmolecule_search_engine_score[n] in the metadata section before using the column \"{0}\"."
 }, {
   "code" : 2033,
-  "level" : "Error",
+  "level" : "Warn",
   "keyword" : "MsRunHashMethodNotDefined",
   "category" : "Logical",
   "message" : "ms_run[{0}]-hash is present, so the hash_method of this ms_run should also be present in the metadata section.",
@@ -904,19 +904,19 @@
   "fix" : "Add {1} to \"{0}-assay_refs\", so that the \"undefined\" study variable lists every assay."
 }, {
   "code" : 2065,
-  "level" : "Error",
+  "level" : "Warn",
   "keyword" : "InstrumentNotReferenced",
   "category" : "Logical",
   "message" : "\"{0}\" is defined, but no ms_run[1-n]-instrument_ref refers to it.",
-  "cause" : "An instrument that is defined in the metadata section must be linked to the runs measured on it with ms_run[1-n]-instrument_ref; otherwise it is not known which run used which instrument.",
+  "cause" : "ms_run[1-n]-instrument_ref is optional, but an instrument that no run refers to is not linked to any run, so it is not known which runs it measured. Usually a reference is missing, or the instrument is not needed.",
   "fix" : "Add \"ms_run[n]-instrument_ref {0}\" for each ms_run measured on {0}, or remove {0} if no run used it."
 }, {
   "code" : 2066,
-  "level" : "Error",
+  "level" : "Warn",
   "keyword" : "SampleNotReferenced",
   "category" : "Logical",
   "message" : "\"{0}\" is defined, but no assay[1-n]-sample_ref refers to it.",
-  "cause" : "A sample that is defined in the metadata section must be linked to the assays that analysed it with assay[1-n]-sample_ref.",
+  "cause" : "assay[1-n]-sample_ref is optional, but a sample that no assay refers to is not linked to any assay, so it is not known which assays analysed it. Usually a reference is missing, or the sample is not needed.",
   "fix" : "Add \"assay[n]-sample_ref {0}\" to each assay that analysed {0}, or remove {0} if no assay analysed it."
 }, {
   "code" : 2067,
@@ -1102,6 +1102,14 @@
   "message" : "The validator failed with {0}: {1} (at {2}). This is a problem of jmzTab-m, not necessarily of the file.",
   "cause" : "An unexpected exception in the parser. The lines after this one were not checked.",
   "fix" : "Please report this message and the line at https://github.com/lifs-tools/jmzTab-m/issues. Run with --verbose for the full stack trace."
+}, {
+  "code" : 2091,
+  "level" : "Warn",
+  "keyword" : "NoDatabaseVersion",
+  "category" : "Logical",
+  "message" : "\"database[{0}]-version\" is not defined for the \"no database\" entry.",
+  "cause" : "database[1-n]-version is described as mandatory where identification has been performed. The \"no database\" entry declares that no database was used, so a missing version is only a warning; the mzTab-M 2.1 example gives \"Unknown\".",
+  "fix" : "Add the line \"MTD<tab>database[{0}]-version<tab>Unknown\"."
 }, {
   "code" : 3000,
   "level" : "Warn",
