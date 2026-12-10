@@ -147,6 +147,46 @@
   "level" : "Error",
   "keyword" : "MZTabProfile"
 }, {
+  "code" : 1039,
+  "level" : "Warn",
+  "keyword" : "ParamCvLabelMismatch"
+}, {
+  "code" : 1040,
+  "level" : "Warn",
+  "keyword" : "URINotAbsolute"
+}, {
+  "code" : 1041,
+  "level" : "Warn",
+  "keyword" : "ValueWhitespace"
+}, {
+  "code" : 1043,
+  "level" : "Warn",
+  "keyword" : "ChemicalStructureSyntax"
+}, {
+  "code" : 1044,
+  "level" : "Warn",
+  "keyword" : "DatabasePrefix"
+}, {
+  "code" : 1045,
+  "level" : "Warn",
+  "keyword" : "TrailingEmptyCells"
+}, {
+  "code" : 1046,
+  "level" : "Error",
+  "keyword" : "LineNotParsed"
+}, {
+  "code" : 1047,
+  "level" : "Warn",
+  "keyword" : "JsonUnknownProperty"
+}, {
+  "code" : 1048,
+  "level" : "Error",
+  "keyword" : "JsonTypeMismatch"
+}, {
+  "code" : 1049,
+  "level" : "Warn",
+  "keyword" : "MTDUnknownKey"
+}, {
   "code" : 2000,
   "level" : "Error",
   "keyword" : "NULL"
@@ -419,9 +459,29 @@
   "level" : "Error",
   "keyword" : "ReferenceBeforeDefinition"
 }, {
+  "code" : 2069,
+  "level" : "Warn",
+  "keyword" : "DatabaseIdentifierPrefix"
+}, {
+  "code" : 2072,
+  "level" : "Error",
+  "keyword" : "MzTabVersionMismatch"
+}, {
+  "code" : 2089,
+  "level" : "Error",
+  "keyword" : "ParserFailure"
+}, {
+  "code" : 2090,
+  "level" : "Error",
+  "keyword" : "MzTab21Content"
+}, {
   "code" : 3000,
   "level" : "Warn",
   "keyword" : "Species"
+}, {
+  "code" : 3002,
+  "level" : "Warn",
+  "keyword" : "Smiles"
 }, {
   "code" : 3005,
   "level" : "Warn",

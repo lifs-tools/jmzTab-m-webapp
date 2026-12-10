@@ -24,7 +24,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Fixtures of the shared suite. They come from the engine's own
+ * Fixtures of the shared suite. Most come from the engine's own
  * jmztabm-test-utils, whose files declare {@code 2.0.0-M}; the suite runs
  * against every engine, so it rewrites the declared version where the line
  * matters.
@@ -32,7 +32,12 @@ import java.util.regex.Pattern;
 final class Fixtures {
 
     static final String LIPIDOMICS = "/metabolomics/lipidomics-example.mzTab";
-    static final String MINIMAL = "/metabolomics/minimal-m-2.0.mztab";
+    /**
+     * The test-utils file {@code /metabolomics/minimal-m-2.0.mztab} with a small molecule summary (SML) section.
+     * mzTab-M 2.0 requires that section, and jmzTab-m 1.0.9 rejects a 2.0 file without it (MzTab21Content), so the
+     * suite keeps its own copy that is valid on every line.
+     */
+    static final String MINIMAL = "/fixtures/minimal-m-2.0.mztab";
     /** The CV mapping bundled with the engine's jmzTab-m; the catalog default of its line is a copy. */
     static final String BUNDLED_MAPPING = "/mappings/mzTab-M-mapping.xml";
 
@@ -77,6 +82,14 @@ final class Fixtures {
         }
         return m.replaceFirst(Matcher.quoteReplacement("MTD\tmzTab-version\t" + version))
             .getBytes(StandardCharsets.UTF_8);
+    }
+
+    /**
+     * The written file without its comment lines. jmzTab-m 1.0.9 and 2.1 write a model's comments as COM lines at
+     * the top of the file (jmzTab-m #238).
+     */
+    static String withoutComments(String tsv) {
+        return tsv.replaceAll("(?m)^COM\t[^\n]*\n", "");
     }
 
     /** The file without its {@code mzTab-version} line. */

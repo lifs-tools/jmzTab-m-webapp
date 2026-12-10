@@ -97,7 +97,8 @@ class EngineConverterTest {
             new ByteArrayInputStream(objectMapper.writeValueAsBytes(model)), true);
 
         assertThat(conversion.succeeded()).as("errors: %s", conversion.errors()).isTrue();
-        assertThat(conversion.value()).startsWith("MTD\tmzTab-version").contains("SMH\tSML_ID");
+        assertThat(Fixtures.withoutComments(conversion.value())).startsWith("MTD\tmzTab-version")
+            .contains("SMH\tSML_ID");
     }
 
     @Test
@@ -117,7 +118,8 @@ class EngineConverterTest {
 
         assertThat(EngineConverter.writeTsv(model, file)).isEmpty();
 
-        assertThat(Files.readString(file)).startsWith("MTD\tmzTab-version\t" + Fixtures.engineVersion());
+        assertThat(Fixtures.withoutComments(Files.readString(file)))
+            .startsWith("MTD\tmzTab-version\t" + Fixtures.engineVersion());
     }
 
     @Test

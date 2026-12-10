@@ -123,12 +123,15 @@ class ConvertApiIntegrationTest {
     @Test
     void convertWritesTabSeparatedMzTab() throws Exception {
         String json = toJson(resource("/metabolomics/minimal-m-2.0.mztab"));
-        mvc.perform(post("/rest/v2/convert")
+        String tsv = mvc.perform(post("/rest/v2/convert")
                 .contentType(MediaType.APPLICATION_JSON).accept(TSV)
                 .content(json))
             .andExpect(status().isOk())
             .andExpect(content().contentTypeCompatibleWith(TSV))
-            .andExpect(content().string(startsWith("MTD\tmzTab-version\t2.0.0-M")));
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        // jmzTab-m writes the comments of the file at the top (jmzTab-m #238), then the metadata
+        assertThat(tsv).startsWith("COM\t");
+        assertThat(tsv.replaceAll("(?m)^COM\t[^\n]*\n", "")).startsWith("MTD\tmzTab-version\t2.0.0-M");
     }
 
     @Test
@@ -224,9 +227,12 @@ class ConvertApiIntegrationTest {
 
     /**
      * Tab separated to JSON and back gives the same model, so that an edited
-     * file can be stored without losing anything but its comment lines:
-     * jmzTab-m's writer does not write them. Every file is converted as
-     * mzTab-M 2.0.
+     * file can be stored without losing anything. jmzTab-m's writer writes the
+     * comment lines at the top of the file (jmzTab-m #238), so their text is
+     * kept and their place is not. Every file is converted as mzTab-M 2.0;
+     * example_study_variable_group.mztab is not among them, since its
+     * study_variable_group is mzTab-M 2.1 content, which jmzTab-m 1.0.9 and
+     * later reject in a 2.0 file (Error-2073).
      */
     @ParameterizedTest
     @ValueSource(strings = {
@@ -234,12 +240,11 @@ class ConvertApiIntegrationTest {
         "/metabolomics/lipidomics-example.mzTab",
         "/metabolomics/gcxgc-ms-example.mztab",
         "/metabolomics/MTBLS263.mztab",
-        "/metabolomics/example_study_variable_group.mztab",
         "/metabolomics/StandardMix_positive_exportSpeciesLevel.mzTab",
         "/metabolomics/xcms-msio-0.0.11-MTBLS4381-onlySMF-trimmed.mztab"})
     void roundTripKeepsTheModel(String file) throws Exception {
         // the declared version decides the engine, and this instance has only the 2.0 engine:
-        // MTBLS263.mztab declares 2.2.0-M and example_study_variable_group.mztab 2.1.0-M
+        // the copies of jmzTab-m's test files declare 2.0.0-M; the rewrite keeps the test independent of them
         String json = toJson(ValidateApiIntegrationTest.withVersion(resource(file), "2.0.0-M"));
         String tsv = mvc.perform(post("/rest/v2/convert")
                 .contentType(MediaType.APPLICATION_JSON).accept(TSV)
@@ -249,12 +254,19 @@ class ConvertApiIntegrationTest {
         String again = toJson(tsv.getBytes(StandardCharsets.UTF_8));
         ObjectNode first = (ObjectNode) objectMapper.readTree(json);
         ObjectNode second = (ObjectNode) objectMapper.readTree(again);
-        assertThat(second.path("comment")).isEmpty();
+        assertThat(commentTexts(second)).isEqualTo(commentTexts(first));
         first.remove("comment");
         second.remove("comment");
         List<String> differences = new ArrayList<>();
         diff("", first, second, differences);
         assertThat(differences).isEmpty();
+    }
+
+    /** The text of each comment of a model, in order, without the line it was on. */
+    private static List<String> commentTexts(JsonNode model) {
+        List<String> texts = new ArrayList<>();
+        model.path("comment").forEach(c -> texts.add(c.path("msg").asText()));
+        return texts;
     }
 
     /** The JSON pointers at which two trees differ, with both values. */
