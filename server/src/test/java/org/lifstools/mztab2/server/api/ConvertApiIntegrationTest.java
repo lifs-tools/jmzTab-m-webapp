@@ -16,7 +16,9 @@
 package org.lifstools.mztab2.server.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
@@ -232,7 +234,8 @@ class ConvertApiIntegrationTest {
      * kept and their place is not. Every file is converted as mzTab-M 2.0;
      * example_study_variable_group.mztab is not among them, since its
      * study_variable_group is mzTab-M 2.1 content, which jmzTab-m 1.0.9 and
-     * later reject in a 2.0 file (Error-2073).
+     * later reject in a 2.0 file (Error-2090), and neither is the xcms export,
+     * see {@link #aTwoZeroFileWithoutIdConfidenceMeasureIsNotConverted()}.
      */
     @ParameterizedTest
     @ValueSource(strings = {
@@ -240,8 +243,7 @@ class ConvertApiIntegrationTest {
         "/metabolomics/lipidomics-example.mzTab",
         "/metabolomics/gcxgc-ms-example.mztab",
         "/metabolomics/MTBLS263.mztab",
-        "/metabolomics/StandardMix_positive_exportSpeciesLevel.mzTab",
-        "/metabolomics/xcms-msio-0.0.11-MTBLS4381-onlySMF-trimmed.mztab"})
+        "/metabolomics/StandardMix_positive_exportSpeciesLevel.mzTab"})
     void roundTripKeepsTheModel(String file) throws Exception {
         // the declared version decides the engine, and this instance has only the 2.0 engine:
         // the copies of jmzTab-m's test files declare 2.0.0-M; the rewrite keeps the test independent of them
@@ -299,6 +301,24 @@ class ConvertApiIntegrationTest {
             .andExpect(jsonPath("$.paths['/rest/v2/convertPlain'].post.requestBody.content['text/tab-separated-values']").exists())
             .andExpect(jsonPath("$.paths['/rest/v2/convertPlain'].post.responses['200'].content['application/json']").exists())
             .andExpect(jsonPath("$.paths['/rest/v2/convertPlain'].post.responses['422'].content['application/json']").exists());
+    }
+
+    /**
+     * mzTab-M 2.0 makes id_confidence_measure[1-n] mandatory, and jmzTab-m
+     * 1.0.9 enforces it in every 2.0 file (jmzTab-m #424). This xcms export,
+     * a real one, has none, so it is refused with Error-2008 instead of
+     * converted.
+     */
+    @Test
+    void aTwoZeroFileWithoutIdConfidenceMeasureIsNotConverted() throws Exception {
+        byte[] xcms = ValidateApiIntegrationTest.withVersion(
+            resource("/metabolomics/xcms-msio-0.0.11-MTBLS4381-onlySMF-trimmed.mztab"), "2.0.0-M");
+        mvc.perform(post("/rest/v2/convertPlain")
+                .contentType(TSV).accept(MediaType.APPLICATION_JSON)
+                .content(xcms))
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(jsonPath("$[*].message",
+                hasItem(containsString("\"id_confidence_measure\" MUST be defined in the metadata section"))));
     }
 
     private String toJson(byte[] tsv) throws Exception {

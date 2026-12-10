@@ -152,7 +152,7 @@
             "$ref" : "#/components/schemas/Sample_2_1"
           }
         },
-        "required" : [ "ms_run_ref", "name" ],
+        "required" : [ "ms_run_ref" ],
         "type" : "object",
         "x-mztab-example" : "MTD\tassay[1]\tfirst assay\nMTD\tassay[1]-custom[1]\t[MS, , Assay operator, Fred Blogs]\nMTD\tassay[1]-external_uri\thttps://www.ebi.ac.uk/metabolights/MTBLS517/files/i_Investigation.txt?STUDYASSAY=a_e04_c18pos.txt\nMTD\tassay[1]-sample_ref\tsample[1]\nMTD\tassay[1]-ms_run_ref\tms_run[1]\nMTD\tassay[1]-protocol_refs\tprotocol[1]|protocol[2]\nMTD\tassay[1]-parameters\t[, , injection volume, 5 uL]\n",
         "x-mztab-serialize-by-id" : "true"
@@ -419,7 +419,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "param", "prefix", "uri", "version" ],
+        "required" : [ "param", "prefix", "version" ],
         "type" : "object",
         "x-mztab-example" : "MTD\tdatabase[1]\t[MIRIAM, MIR:00100079, HMDB, ]\nMTD\tdatabase[1]-prefix\thmdb\nMTD\tdatabase[1]-version\t3.6\nMTD\tdatabase[1]-uri\thttps://www.hmdb.ca\nMTD\tdatabase[2]\t[,, \"de novo\", ]\nMTD\tdatabase[2]-prefix\tdn\nMTD\tdatabase[2]-version\tUnknown\nMTD\tdatabase[2]-uri\tnull\nMTD\tdatabase[3]\t[,, \"no database\", null ]\nMTD\tdatabase[3]-prefix\tnull\nMTD\tdatabase[3]-version\tUnknown\nMTD\tdatabase[3]-uri\tnull\n",
         "x-mztab-serialize-by-id" : "true"
@@ -1982,7 +1982,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "name", "value" ],
+        "required" : [ "name" ],
         "type" : "object",
         "x-mztab-example" : "[MS, MS:1001477, SpectraST,]\n[,,A user parameter, The value]\n"
       },

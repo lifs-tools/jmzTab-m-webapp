@@ -179,13 +179,38 @@ class MismatchLocatorTest {
         ValidationLocation loc = new ValidationLocation();
         loc.setSection(ValidationLocation.Section.SML);
         located.setLocation(loc);
+        located.setLineNumber(7L);
 
         MismatchLocator.locate(List.of(other, located), "MTD\ta\tb\n");
 
         assertNull(other.getLocation());
         assertEquals(-1L, other.getLineNumber());
+        assertEquals(7L, located.getLineNumber());
         assertEquals(ValidationLocation.Section.SML, located.getLocation().getSection());
         assertNull(located.getLocation().getMetadataKey());
+    }
+
+    /**
+     * jmzTab-m 2.1 gives Info-2057 a location, the metadata group or key, but still line -1 (jmzTab-m b6d64af1):
+     * such a message gets its line too.
+     */
+    @Test
+    void locatesAMessageThatHasALocationButNoLine() {
+        ValidationMessage m = message("id_confidence_measure");
+        ValidationLocation group = new ValidationLocation();
+        group.setSection(ValidationLocation.Section.MTD);
+        group.setMetadataGroup("id_confidence_measure");
+        m.setLocation(group);
+
+        MismatchLocator.locate(List.of(m), "MTD\tmzTab-version\t2.1.0-M\n"
+            + "MTD\tid_confidence_measure[1]\t[MS, MS:1002890, fragmentation score, ]\n");
+
+        assertEquals(2L, m.getLineNumber());
+        assertEquals(ValidationLocation.Section.MTD, m.getLocation().getSection());
+        assertEquals("id_confidence_measure", m.getLocation().getMetadataGroup());
+        assertNull(m.getLocation().getMetadataKey());
+        assertEquals("[Info-2057] line 2: \"id_confidence_measure\" is present but the profile has no section.\r\n",
+            m.getCode());
     }
 
     @Test

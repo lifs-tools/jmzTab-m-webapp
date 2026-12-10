@@ -36,8 +36,8 @@ import org.lifstools.mztab.validator.engine.api.ValidationLocation;
 import org.lifstools.mztab.validator.engine.api.ValidationMessage;
 
 /**
- * jmzTab-m reports Info-2057 (a field or column the declared profile has no section for) with line number -1 and
- * no location, so a client cannot show the element. The message quotes the name before {@code is present}; if
+ * jmzTab-m reports Info-2057 (a field or column the declared profile has no section for) with line number -1,
+ * without a location or (jmzTab-m 2.1) with only the metadata key or group, so a client cannot show the line. The message quotes the name before {@code is present}; if
  * that name is exactly one metadata key or exactly one table header column of the file, this gives the message
  * that line and a location in the form jmzTab-m uses for located messages. A name that is no key or column but
  * the group of indexed keys ({@code database} for {@code database[1]}, {@code database[1]-prefix}, ...) gets the
@@ -82,11 +82,16 @@ final class MismatchLocator {
     private static List<ValidationMessage> candidates(List<ValidationMessage> messages) {
         List<ValidationMessage> found = new ArrayList<>();
         for (ValidationMessage m : messages) {
-            if (m.getLocation() == null && isMismatch(m) && nameOf(m) != null) {
+            if (!hasLine(m) && isMismatch(m) && nameOf(m) != null) {
                 found.add(m);
             }
         }
         return found;
+    }
+
+    /** Whether jmzTab-m gave the message a line; its location, if any, alone is not enough to show it. */
+    private static boolean hasLine(ValidationMessage m) {
+        return m.getLineNumber() != null && m.getLineNumber() > 0;
     }
 
     private static boolean isMismatch(ValidationMessage m) {
