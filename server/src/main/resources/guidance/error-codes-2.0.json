@@ -935,6 +935,14 @@
   "cause" : "jmzTab-m 1.0.x validates mzTab-M 2.0. mzTab-M 2.1 and later change its rules (for example profiles without the small molecule summary section, and study_variable_group[1-n]), so the file is not validated further.",
   "fix" : "Validate a file that follows mzTab-M {0} with jmzTab-m 2.1 or later, or declare mzTab-version 2.0.0-M if the file follows mzTab-M {1}."
 }, {
+  "code" : 2088,
+  "level" : "Error",
+  "keyword" : "AssayNameMissing",
+  "category" : "Logical",
+  "message" : "The name of {0} is missing; add the line MTD<tab>{1}<tab><name>.",
+  "cause" : "The assay is defined by its other lines, e.g. its sample_ref or ms_run_ref, but the line with its name is missing. Every assay[1-n] MUST have a name.",
+  "fix" : "Add the line \"MTD<tab>{0}<tab><name>\" to the metadata section, above the other lines of {0}."
+}, {
   "code" : 2089,
   "level" : "Error",
   "keyword" : "ParserFailure",
