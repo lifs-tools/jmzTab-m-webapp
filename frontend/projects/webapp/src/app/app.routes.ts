@@ -16,6 +16,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/new-file/new-file.page').then((m) => m.NewFilePage),
   },
   {
+    path: 'result/:id/report',
+    title: pageTitle('/result/:id/report'),
+    data: { hideFooter: true },
+    loadComponent: () => import('./pages/report/report.page').then((m) => m.ReportPage),
+  },
+  {
     path: 'result/:id',
     title: pageTitle('/result/:id'),
     loadComponent: () => import('./pages/result/result.page').then((m) => m.ResultPage),

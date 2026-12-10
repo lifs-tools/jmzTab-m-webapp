@@ -24,6 +24,8 @@
         <engine.jmztabm-version>${jmztabm20.version}</engine.jmztabm-version>
         <!-- resolved in the engine module, so relative to its directory -->
         <engine.core.dir>${project.basedir}/../engine-core-src</engine.core.dir>
+        <!-- which report sources the engine compiles: html (jmztabm-html present) or no-html (a stub). Two switches that go together: this property and the jmztabm-html dependency in the engine POM; flip both, or an engine moved to a jmzTab-m without the report API does not compile -->
+        <engine.html-sources>no-html</engine.html-sources>
         <start-class>org.lifstools.mztab.validator.engine.EngineApplication</start-class>
     </properties>
 
@@ -115,6 +117,7 @@
                         <configuration>
                             <sources>
                                 <source>${engine.core.dir}/src/main/java</source>
+                                <source>${engine.core.dir}/src/${engine.html-sources}/java</source>
                             </sources>
                         </configuration>
                     </execution>
@@ -129,6 +132,10 @@
                                 <resource>
                                     <directory>${engine.core.dir}/src/main/resources</directory>
                                     <filtering>true</filtering>
+                                </resource>
+                                <resource>
+                                    <!-- fonts are binary: no filtering -->
+                                    <directory>${engine.core.dir}/src/${engine.html-sources}/resources</directory>
                                 </resource>
                             </resources>
                         </configuration>

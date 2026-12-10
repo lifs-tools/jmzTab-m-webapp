@@ -82,7 +82,7 @@ class ImportServiceTest {
         copyOf("2.0.0-M");
         when(registry.forLine("2.0")).thenReturn(Optional.of(engine));
         when(registry.lastKnownInfo()).thenAnswer(i -> Map.of("2.0", Optional.of(
-            new EngineInfo("2.0", List.of("2.0.0-M"), "1", "b", maxUploadBytes, 1))));
+            new EngineInfo("2.0", List.of("2.0.0-M"), "1", "b", maxUploadBytes, 1, false))));
         when(engine.applyMapping(any())).thenReturn(RESULT);
         when(copies.read(eq(ID), any())).thenAnswer(i -> ((Function<WorkingCopyDb, ?>) i.getArgument(1)).apply(db));
         doAnswer(i -> {

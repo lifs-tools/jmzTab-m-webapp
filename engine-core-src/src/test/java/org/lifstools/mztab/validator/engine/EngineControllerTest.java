@@ -69,6 +69,9 @@ class EngineControllerTest extends EngineContextTest {
     @Autowired
     JobLimiter limiter;
 
+    @org.springframework.beans.factory.annotation.Value("${engine.line}")
+    String engineLine;
+
     @TempDir
     Path dir;
 
@@ -89,6 +92,13 @@ class EngineControllerTest extends EngineContextTest {
         assertThat(info.get("build").asText()).isNotBlank();
         assertThat(info.get("maxUploadBytes").asLong()).isEqualTo(64L * 1024 * 1024);
         assertThat(info.get("maxConcurrentJobs").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void infoTellsWhetherTheEngineWritesHtmlReports() throws Exception {
+        mvc.perform(get("/engine/v1/info"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.htmlReport").value("2.1".equals(engineLine)));
     }
 
     @Test

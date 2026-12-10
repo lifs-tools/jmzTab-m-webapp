@@ -42,6 +42,8 @@ import org.lifstools.mztab.validator.engine.api.ValidationLevel;
 import org.lifstools.mztab.validator.engine.api.ValidationMessage;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -219,6 +221,60 @@ public class EngineClient {
         });
     }
 
+    /**
+     * Has the engine write the HTML report of a validation. Uses the job timeout; the upload is streamed from where
+     * it is, the caller owns it.
+     *
+     * @param file the validated upload
+     * @param messages the validation messages to report, as stored by the webapp
+     * @param fileName the name of the upload for the report's title; null for none
+     * @param target the file to write the report to
+     * @return the target, now holding the report
+     * @throws HtmlReportUnavailableException if the engine writes no HTML report (HTTP 501)
+     * @throws ReportTimeoutException if the engine did not answer within the job timeout
+     */
+    public Path htmlReport(Path file, List<ValidationMessage> messages, @Nullable String fileName, Path target) {
+        byte[] json;
+        try {
+            json = MAPPER.writeValueAsBytes(messages);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        HttpHeaders jsonHeaders = new HttpHeaders();
+        jsonHeaders.setContentType(MediaType.APPLICATION_JSON);
+        MultiValueMap<String, Object> parts = new LinkedMultiValueMap<>();
+        parts.add("file", part(file, "upload.mztab"));
+        parts.add("messages", new HttpEntity<>(json, jsonHeaders));
+        RestClient.RequestHeadersSpec<?> request = jobs.post().uri(b -> {
+            b.path("/engine/v1/reports/html");
+            if (fileName != null) {
+                b.queryParam("fileName", "{fileName}");
+            }
+            return b.build(fileName == null ? new Object[0] : new Object[] {fileName});
+        }).contentType(MediaType.MULTIPART_FORM_DATA).accept(MediaType.TEXT_HTML).body(parts);
+        try {
+            return convert(request, target);
+        } catch (EngineUnavailableException e) {
+            if (isTimeout(e.getCause())) {
+                throw new ReportTimeoutException(line, e.getCause());
+            }
+            throw e;
+        }
+    }
+
+    /** A response (read) timeout; a connect timeout, a subclass of HttpTimeoutException, is an unreachable engine. */
+    static boolean isTimeout(Throwable t) {
+        for (int depth = 0; t != null && depth < 10; depth++, t = t.getCause()) {
+            if (t instanceof java.net.http.HttpConnectTimeoutException) {
+                return false;
+            }
+            if (t instanceof java.net.http.HttpTimeoutException || t instanceof java.net.SocketTimeoutException) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private Path convert(RestClient.RequestHeadersSpec<?> request, Path target) {
         try {
             return call(request, response -> {
@@ -284,6 +340,16 @@ public class EngineClient {
                     log.warn("The engine for mzTab-M {} answered HTTP 422 with an unreadable body", line);
                     return new EngineUnavailableException(line, e);
                 }
+            case 501:
+                try {
+                    EngineError error = MAPPER.readValue(response.getBody(), EngineError.class);
+                    if (error != null && error.code() == EngineErrorCode.HTML_REPORT_UNAVAILABLE) {
+                        return new HtmlReportUnavailableException(line);
+                    }
+                } catch (IOException | RuntimeException e) {
+                    // not an engine error: some other 501
+                }
+                return unexpected(response);
             case 400:
             case 413:
                 return new EngineRequestException(readError(response, status));

@@ -16,7 +16,7 @@
       "EngineError" : {
         "properties" : {
           "code" : {
-            "enum" : [ "unsupported_version", "busy", "invalid_request", "file_too_large", "not_json", "internal" ],
+            "enum" : [ "unsupported_version", "busy", "invalid_request", "file_too_large", "not_json", "html_report_unavailable", "internal" ],
             "type" : "string"
           },
           "message" : {
@@ -29,6 +29,9 @@
         "properties" : {
           "build" : {
             "type" : "string"
+          },
+          "htmlReport" : {
+            "type" : "boolean"
           },
           "jmztabmVersion" : {
             "type" : "string"
@@ -825,6 +828,95 @@
           }
         },
         "summary" : "applyMapping",
+        "tags" : [ "engine" ]
+      }
+    },
+    "/engine/v1/reports/html" : {
+      "post" : {
+        "description" : "Writes the jmzTab-m HTML report of a file and the validation messages given for it, as one self-contained page in the LIFS theme. A tab separated file is parsed structurally, without a mapping; a file that gives no model, or a JSON file that is no mzTab-M model, gets a report of the messages alone. Only engines whose line ships the report module serve it (see htmlReport of GET /info).",
+        "operationId" : "htmlReport",
+        "parameters" : [ {
+          "description" : "The name of the file, shown as the report's source",
+          "in" : "query",
+          "name" : "fileName",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "description" : "The mzTab-M file, tab separated or JSON; at most the upload limit of GET /info",
+                    "format" : "binary",
+                    "type" : "string"
+                  },
+                  "messages" : {
+                    "description" : "The validation messages to show, a JSON array of the contract's ValidationMessage",
+                    "items" : {
+                      "$ref" : "#/components/schemas/ValidationMessage"
+                    },
+                    "type" : "array"
+                  }
+                },
+                "required" : [ "file", "messages" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/html" : { }
+            },
+            "description" : "The report"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EngineError"
+                }
+              }
+            },
+            "description" : "A parameter or part is invalid (invalid_request), or the file declares a version of another line (unsupported_version)"
+          },
+          "413" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EngineError"
+                }
+              }
+            },
+            "description" : "The file is larger than the upload limit (file_too_large)"
+          },
+          "501" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EngineError"
+                }
+              }
+            },
+            "description" : "This engine has no HTML report (html_report_unavailable)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EngineError"
+                }
+              }
+            },
+            "description" : "The engine is busy (busy); retry after Retry-After seconds"
+          }
+        },
+        "summary" : "htmlReport",
         "tags" : [ "engine" ]
       }
     },

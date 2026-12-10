@@ -2,6 +2,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatTooltip } from '@angular/material/tooltip';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
+import { signal } from '@angular/core';
+
+import { AppInfoDto } from '../../api/models/app-info-dto';
+import { AppInfoStore } from '../../core/app-info.store';
 
 import { ValidationRecord } from '../../api/models/validation-record';
 import { ResultHeaderComponent } from './result-header.component';
@@ -23,8 +27,13 @@ const RECORD: ValidationRecord = {
 describe('ResultHeaderComponent', () => {
   let fixture: ComponentFixture<ResultHeaderComponent>;
 
-  async function render(record: ValidationRecord) {
-    await TestBed.configureTestingModule({ imports: [ResultHeaderComponent], providers: [provideRouter([])] }).compileComponents();
+  const HTML_INFO = { defaultLine: '2.1', engines: [{ line: '2.1', available: true, htmlReport: true }] } as unknown as AppInfoDto;
+
+  async function render(record: ValidationRecord, info?: AppInfoDto) {
+    await TestBed.configureTestingModule({
+      imports: [ResultHeaderComponent],
+      providers: [provideRouter([]), { provide: AppInfoStore, useValue: { info: signal(info) } }],
+    }).compileComponents();
     fixture = TestBed.createComponent(ResultHeaderComponent);
     fixture.componentRef.setInput('record', record);
     fixture.detectChanges();
@@ -96,5 +105,28 @@ describe('ResultHeaderComponent', () => {
     expect(el.querySelector('[data-testid=fix-this-file]')).toBeTruthy();
     TestBed.resetTestingModule();
     expect((await render({ ...RECORD, status: 'RUNNING' })).querySelector('[data-testid=fix-this-file]')).toBeNull();
+  });
+
+  it('offers the HTML report in the menu and as a view link when the engine supports it', async () => {
+    const el = await render(RECORD, HTML_INFO);
+    const view = el.querySelector<HTMLAnchorElement>('[data-testid=view-html-report]')!;
+    expect(view.getAttribute('href')).toBe('/result/abc/report');
+    el.querySelector<HTMLButtonElement>('button[aria-haspopup=menu]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const item = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[mat-menu-item]')).find(
+      (a) => a.textContent?.trim() === 'HTML report',
+    )!;
+    expect(item.getAttribute('href')).toBe('rest/v2/validations/abc/report?format=html');
+  });
+
+  it('offers no HTML report without the capability', async () => {
+    const el = await render(RECORD);
+    expect(el.querySelector('[data-testid=view-html-report]')).toBeNull();
+    el.querySelector<HTMLButtonElement>('button[aria-haspopup=menu]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const texts = Array.from(document.querySelectorAll('a[mat-menu-item]')).map((a) => a.textContent?.trim());
+    expect(texts).toEqual(['CSV', 'JSON']);
   });
 });

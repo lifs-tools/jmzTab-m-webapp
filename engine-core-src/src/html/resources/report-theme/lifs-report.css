@@ -1,0 +1,99 @@
+/*
+ * Copyright 2026 LIFS Tools Consortium.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/*
+ * LIFS theme of the jmzTab-m HTML report. The colours are the tokens of
+ * frontend/projects/webapp/src/styles/_lifs-tokens.scss (a test compares them). A font URL written with the font: scheme is replaced by the
+ * engine with the inlined font. The webapp has no dark mode, so the dark block repeats the light values.
+ * --fg and --border are read by the plots as colours: they must be literal hex values.
+ * Fonts: IBM Plex Sans, IBM Plex Mono and Space Grotesk, each under the SIL Open Font License 1.1 (openfontlicense.org).
+ */
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 400; font-style: normal; font-display: swap;
+  src: url(font:ibm-plex-sans-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 600; font-style: normal; font-display: swap;
+  src: url(font:ibm-plex-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 400; font-style: normal; font-display: swap;
+  src: url(font:ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 600; font-style: normal; font-display: swap;
+  src: url(font:space-grotesk-latin-600-normal.woff2) format("woff2"); }
+
+:root {
+  color-scheme: light;
+  --accent: #16628F;
+  --fg: #16304A;
+  --fg-muted: #46596B;
+  --border: #D6E2EA;
+  --bg: #FAFCFD;
+  --bg-alt: #EDF3F8;
+  --row-hover: #E4EFF7;
+  --row-selected: #E4EFF7;
+  --error: #B42318;
+  --error-bg: #FCEDEB;
+  --warn: #8A5A00;
+  --warn-bg: #FFF4DC;
+  --info: #16628F;
+  --heat-0: #EDF3F8;
+  --heat-1: #C8D9E6; /* ramp */
+  --heat-2: #A2BFD5; /* ramp */
+  --heat-3: #7AA2C0; /* ramp */
+  --heat-4: #4F7FA3; /* ramp */
+  --heat-5: #2F5D82; /* ramp */
+  --heat-6: #16304A;
+  --heat-na: #D6E2EA;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: light;
+    --accent: #16628F;
+    --fg: #16304A;
+    --fg-muted: #46596B;
+    --border: #D6E2EA;
+    --bg: #FAFCFD;
+    --bg-alt: #EDF3F8;
+    --row-hover: #E4EFF7;
+    --row-selected: #E4EFF7;
+    --error: #B42318;
+    --error-bg: #FCEDEB;
+    --warn: #8A5A00;
+    --warn-bg: #FFF4DC;
+    --info: #16628F;
+    --heat-0: #EDF3F8;
+    --heat-1: #C8D9E6; /* ramp */
+    --heat-2: #A2BFD5; /* ramp */
+    --heat-3: #7AA2C0; /* ramp */
+    --heat-4: #4F7FA3; /* ramp */
+    --heat-5: #2F5D82; /* ramp */
+    --heat-6: #16304A;
+    --heat-na: #D6E2EA;
+  }
+}
+
+body { font-family: 'IBM Plex Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+h1, h2, h3, .title, .detail-title {
+  font-family: 'Space Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-weight: 600;
+}
+code, .mono, .mtd-item h4 { font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; }
+
+/* a selected row is marked by the primary colour at its edge */
+table.data tbody tr.selected { box-shadow: inset 3px 0 0 #16628F; }
+
+/* corners: square surfaces, mildly rounded small badges */
+.search-input, .search-results, .detail-pane, .table-scroll, .column-list, .card, .banner-warn, .ps-panel,
+.pager button, .ps-pager button, .ps-pager select, .ps-controls select, .structure-size,
+table.data .filter, table.data .choice-filter > summary { border-radius: 0; }
+.badge, .tab-count { border-radius: 2px; }

@@ -552,6 +552,9 @@
           "available" : {
             "type" : "boolean"
           },
+          "htmlReport" : {
+            "type" : "boolean"
+          },
           "jmztabmVersion" : {
             "type" : [ "string", "null" ]
           },
@@ -5021,11 +5024,43 @@
           "required" : false,
           "schema" : {
             "default" : "csv",
+            "enum" : [ "csv", "json", "md", "html" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "For format=html: attachment downloads the report, inline serves it for a sandboxed new tab",
+          "in" : "query",
+          "name" : "disposition",
+          "required" : false,
+          "schema" : {
+            "default" : "attachment",
+            "enum" : [ "attachment", "inline" ],
             "type" : "string"
           }
         } ],
         "responses" : {
           "200" : {
+            "content" : {
+              "application/json" : { },
+              "text/csv" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              },
+              "text/html" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              },
+              "text/markdown" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "The requested format; text/html for format=html"
+          },
+          "409" : {
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -5033,10 +5068,30 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "The validation has not finished, or the engine of its line writes no HTML report"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "The engine is busy or not available"
+          },
+          "504" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "The engine did not finish the report in time"
           }
         },
-        "summary" : "Downloads the validation messages as CSV or JSON, or the problems and how to fix them as Markdown",
+        "summary" : "Downloads the validation messages as CSV or JSON, the problems and how to fix them as Markdown, or the report as HTML",
         "tags" : [ "validations" ]
       }
     },

@@ -20,5 +20,15 @@
         <engine.mztab-versions>2.1.0-M</engine.mztab-versions>
         <engine.jmztabm-version>${jmztabm21.version}</engine.jmztabm-version>
         <engine.port>8085</engine.port>
+        <engine.html-sources>html</engine.html-sources>
     </properties>
+
+    <dependencies>
+        <dependency>
+            <!-- the report module the engine.html-sources=html sources compile against -->
+            <groupId>org.lifs-tools</groupId>
+            <artifactId>jmztabm-html</artifactId>
+            <version>${engine.jmztabm-version}</version>
+        </dependency>
+    </dependencies>
 </project>

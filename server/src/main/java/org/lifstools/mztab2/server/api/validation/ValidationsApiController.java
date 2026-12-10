@@ -25,6 +25,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -36,6 +39,7 @@ import org.lifstools.mztab.validator.engine.api.MzTabVersions;
 import org.lifstools.mztab.validator.engine.api.ValidationLevel;
 import org.lifstools.mztab.validator.engine.api.ValidationLocation;
 import org.lifstools.mztab.validator.engine.api.ValidationMessage;
+import org.lifstools.mztab.validator.webapp.engine.HtmlReportUnavailableException;
 import org.lifstools.mztab.validator.webapp.guidance.Guidance;
 import org.lifstools.mztab.validator.webapp.guidance.GuidanceResolver;
 import org.lifstools.mztab.validator.webapp.guidance.ResolutionReport;
@@ -46,11 +50,14 @@ import org.lifstools.mztab.validator.webapp.sections.Section;
 import org.lifstools.mztab.validator.webapp.sections.SectionReader;
 import org.lifstools.mztab.validator.webapp.sections.TablePage;
 import org.lifstools.mztab.validator.webapp.sections.TableQuery;
+import org.lifstools.mztab.validator.webapp.session.HtmlReportService;
 import org.lifstools.mztab.validator.webapp.session.ValidationOptions;
 import org.lifstools.mztab.validator.webapp.session.ValidationRecord;
 import org.lifstools.mztab.validator.webapp.session.ValidationSessionService;
 import org.lifstools.mztab.validator.webapp.session.ValidationStatus;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -81,6 +88,12 @@ public class ValidationsApiController {
     private final UploadLines uploads;
     private final boolean customMappingsEnabled;
 
+    /** The report is a document with its own scripts: open in a new tab it runs sandboxed and cut off from the network. */
+    private static final String NEW_TAB_CSP = "sandbox allow-scripts allow-downloads allow-popups "
+        + "allow-popups-to-escape-sandbox; default-src 'none'; script-src 'unsafe-inline'; "
+        + "style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; "
+        + "form-action 'none'";
+
     /** Guidance of ended validations, which do not change any more; not persisted. */
     private static final int GUIDANCE_CACHE_SIZE = 256;
     private final Map<UUID, List<Guidance>> guidanceCache = new LinkedHashMap<>(16, 0.75f, true) {
@@ -92,13 +105,16 @@ public class ValidationsApiController {
         }
     };
 
+    private final HtmlReportService htmlReports;
+
     public ValidationsApiController(ValidationSessionService sessions, SectionReader sections,
-        GuidanceResolver guidance, UploadLines uploads,
+        GuidanceResolver guidance, UploadLines uploads, HtmlReportService htmlReports,
         @Value("${validation.custom-mappings.enabled:true}") boolean customMappingsEnabled) {
         this.sessions = sessions;
         this.sections = sections;
         this.guidance = guidance;
         this.uploads = uploads;
+        this.htmlReports = htmlReports;
         this.customMappingsEnabled = customMappingsEnabled;
     }
 
@@ -180,20 +196,43 @@ public class ValidationsApiController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(operationId = "getValidationReport", summary = "Downloads the validation messages as CSV or JSON, or the problems and how to fix them as Markdown")
+    @Operation(operationId = "getValidationReport", summary = "Downloads the validation messages as CSV or JSON, the problems and how to fix them as Markdown, or the report as HTML")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+            description = "The requested format; text/html for format=html",
+            content = {@io.swagger.v3.oas.annotations.media.Content(mediaType = "text/html",
+                schema = @Schema(type = "string")),
+                @io.swagger.v3.oas.annotations.media.Content(mediaType = "text/csv", schema = @Schema(type = "string")),
+                @io.swagger.v3.oas.annotations.media.Content(mediaType = "text/markdown",
+                    schema = @Schema(type = "string")),
+                @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json")}),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
+            description = "The validation has not finished, or the engine of its line writes no HTML report"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503",
+            description = "The engine is busy or not available"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "504",
+            description = "The engine did not finish the report in time")})
     @GetMapping("/validations/{id}/report")
     public ResponseEntity<?> getValidationReport(@PathVariable("id") String id,
-        @RequestParam(value = "format", defaultValue = "csv") String format) {
+        @Parameter(schema = @Schema(allowableValues = {"csv", "json", "md", "html"}, defaultValue = "csv"))
+        @RequestParam(value = "format", defaultValue = "csv") String format,
+        @Parameter(description = "For format=html: attachment downloads the report, inline serves it for a sandboxed new tab",
+            schema = @Schema(allowableValues = {"attachment", "inline"}, defaultValue = "attachment"))
+        @RequestParam(value = "disposition", defaultValue = "attachment") String disposition) throws IOException {
         ValidationRecord record = record(id);
         String f = format.toLowerCase(Locale.ROOT);
-        if (!f.equals("csv") && !f.equals("json") && !f.equals("md")) {
-            throw new IllegalArgumentException("format must be csv, json or md.");
+        if (!f.equals("csv") && !f.equals("json") && !f.equals("md") && !f.equals("html")) {
+            throw new IllegalArgumentException("format must be csv, json, md or html.");
+        }
+        if (!disposition.equals("attachment") && !disposition.equals("inline")) {
+            throw new IllegalArgumentException("disposition must be attachment or inline.");
+        }
+        if (f.equals("html")) {
+            return htmlReport(record, disposition.equals("inline"));
         }
         HttpHeaders headers = new HttpHeaders();
         String download = f.equals("md") ? record.fileName() + "-problems.md" : record.fileName() + "-validation." + f;
-        boolean ascii = StandardCharsets.US_ASCII.newEncoder().canEncode(download);
-        headers.setContentDisposition(ContentDisposition.attachment()
-            .filename(download, ascii ? null : StandardCharsets.UTF_8).build());
+        headers.setContentDisposition(attachment(download));
         if (f.equals("md")) {
             if (record.status() != ValidationStatus.FINISHED && record.status() != ValidationStatus.FAILED) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "The validation has not finished yet.");
@@ -208,6 +247,45 @@ public class ValidationsApiController {
         }
         return ResponseEntity.ok().headers(headers).contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
             .body(csv(record.messages()));
+    }
+
+    private static ContentDisposition attachment(String download) {
+        boolean ascii = StandardCharsets.US_ASCII.newEncoder().canEncode(download);
+        return ContentDisposition.attachment().filename(download, ascii ? null : StandardCharsets.UTF_8).build();
+    }
+
+    private ResponseEntity<Resource> htmlReport(ValidationRecord record, boolean inline)
+        throws IOException {
+        if (record.status() != ValidationStatus.FINISHED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The validation has not finished yet.");
+        }
+        Path report;
+        try {
+            report = htmlReports.build(record);
+        } catch (HtmlReportUnavailableException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "The HTML report is not available for mzTab-M " + e.line() + " on this server.");
+        }
+        try {
+            long size = Files.size(report);
+            ResponseEntity.BodyBuilder response = ResponseEntity.ok()
+                .contentType(new MediaType("text", "html", StandardCharsets.UTF_8)).contentLength(size)
+                .header("X-Content-Type-Options", "nosniff").header(HttpHeaders.CACHE_CONTROL, "no-store");
+            // both dispositions: a downloaded file that is opened from the server's origin must not run unsandboxed
+            response.header("Content-Security-Policy", NEW_TAB_CSP);
+            if (inline) {
+                response.header(HttpHeaders.CONTENT_DISPOSITION, "inline");
+            } else {
+                response.header(HttpHeaders.CONTENT_DISPOSITION,
+                    attachment(record.fileName() + "-report.html").toString());
+            }
+            // not a Resource of another kind: those would be served with Accept-Ranges and 206 for a Range header
+            return response.body(new InputStreamResource(
+                () -> Files.newInputStream(report, StandardOpenOption.DELETE_ON_CLOSE)));
+        } catch (IOException | RuntimeException e) {
+            Files.deleteIfExists(report);
+            throw e;
+        }
     }
 
     @Operation(operationId = "listMetadataGroups", summary = "Lists the metadata groups of a validated file")

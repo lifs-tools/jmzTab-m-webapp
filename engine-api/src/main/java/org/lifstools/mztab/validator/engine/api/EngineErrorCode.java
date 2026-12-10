@@ -20,7 +20,7 @@ import java.util.Locale;
 
 /** The machine readable reason of an {@link EngineError}, serialized in lower case. */
 public enum EngineErrorCode {
-    UNSUPPORTED_VERSION, BUSY, INVALID_REQUEST, FILE_TOO_LARGE, NOT_JSON, INTERNAL;
+    UNSUPPORTED_VERSION, BUSY, INVALID_REQUEST, FILE_TOO_LARGE, NOT_JSON, HTML_REPORT_UNAVAILABLE, INTERNAL;
 
     @JsonValue
     public String value() {
