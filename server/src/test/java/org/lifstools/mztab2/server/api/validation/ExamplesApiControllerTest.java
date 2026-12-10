@@ -32,6 +32,8 @@ import java.nio.file.Files;
 import java.net.URI;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.io.TempDir;
 import org.lifstools.mztab.validator.webapp.Application;
 import org.lifstools.mztab.validator.webapp.session.StorageFullException;
@@ -156,9 +158,12 @@ class ExamplesApiControllerTest {
             .andExpect(jsonPath("$[?(@.mzTabVersion == null)]").isEmpty());
     }
 
-    @Test
-    void exampleOfUnavailableLineIsRejectedWithoutFetching() throws Exception {
-        mvc.perform(post("/rest/v2/examples/official-profile-m.mztab/validations").contentType(MediaType.APPLICATION_JSON)
+    @ParameterizedTest
+    // a 2.1 example; the upstream file name of the second has a '+', literal or escaped in the path
+    @ValueSource(strings = {"manual_null_MTD-only.mztab", "xcms+MsIO_0.0.11_MTBLS1820_onlySMF_v2.1.mztab",
+        "xcms%2BMsIO_0.0.11_MTBLS1820_onlySMF_v2.1.mztab"})
+    void exampleOfUnavailableLineIsRejectedWithoutFetching(String id) throws Exception {
+        mvc.perform(post(URI.create("/rest/v2/examples/" + id + "/validations")).contentType(MediaType.APPLICATION_JSON)
             .content("{}")).andExpect(status().isNotFound())
             .andExpect(jsonPath("$.message").value("Unknown example."));
         verifyNoInteractions(fetcher);

@@ -50,7 +50,8 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
  * {@code #/components/schemas/X} inside it rewritten to {@code X_<suffix>}.
  * {@code ValidationMessage}, {@code ValidationLocation} and {@code Error} are
  * left out: the webapp publishes its own messages and errors. So are the hints
- * for jmzTab-m's Java code generator ({@code x-class-extra-annotation}). The bodies are
+ * for jmzTab-m's Java code generator ({@code x-class-extra-annotation} on schemas,
+ * {@code x-field-extra-annotation} on properties). The bodies are
  * then {@code anyOf} the {@code MzTab} schemas of the lines: a valid body
  * usually matches both, which {@code oneOf} would reject.
  */
@@ -61,9 +62,10 @@ public class MzTabSchemasCustomizer implements OpenApiCustomizer {
     static final Set<String> LEFT_OUT = Set.of("ValidationMessage", "ValidationLocation", "Error");
     /**
      * Extensions that only tell jmzTab-m's Java code generator what to write
-     * (e.g. the {@code @JsonIdentityInfo} of #194); not part of the contract.
+     * (e.g. the {@code @JsonIdentityInfo} of #194 on a schema, the {@code @JsonAlias}
+     * of #299 on a property); not part of the contract.
      */
-    static final Set<String> CODE_GENERATOR_ONLY = Set.of("x-class-extra-annotation");
+    static final Set<String> CODE_GENERATOR_ONLY = Set.of("x-class-extra-annotation", "x-field-extra-annotation");
     /** The lines whose models are published, in the order of the {@code anyOf}s. */
     static final List<String> LINES = List.of("2.0", "2.1");
 
@@ -118,9 +120,6 @@ public class MzTabSchemasCustomizer implements OpenApiCustomizer {
         Map<String, Schema> out = new LinkedHashMap<>();
         schemas.forEach((name, schema) -> {
             if (!LEFT_OUT.contains(name)) {
-                if (schema.getExtensions() != null) {
-                    schema.getExtensions().keySet().removeAll(CODE_GENERATOR_ONLY);
-                }
                 rewriteRefs(schema, rename);
                 out.put(name + suffix, schema);
             }
@@ -128,11 +127,17 @@ public class MzTabSchemasCustomizer implements OpenApiCustomizer {
         return out;
     }
 
-    /** Rewrites the references of a schema and of every schema inside it. */
+    /**
+     * Rewrites the references of a schema and of every schema inside it, and
+     * leaves out the code generator hints of each of them.
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
     static void rewriteRefs(Schema schema, Function<String, String> rename) {
         if (schema == null) {
             return;
+        }
+        if (schema.getExtensions() != null) {
+            schema.getExtensions().keySet().removeAll(CODE_GENERATOR_ONLY);
         }
         if (schema.get$ref() != null) {
             schema.set$ref(rename.apply(schema.get$ref()));

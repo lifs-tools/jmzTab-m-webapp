@@ -46,7 +46,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class TutorialCatalog {
 
-    private static final Pattern EXAMPLE_ID = Pattern.compile(ExamplesApiController.ID_PATTERN);
+    private static final Pattern BUNDLED_NAME = Pattern.compile(ExamplesApiController.BUNDLED_NAME_PATTERN);
 
     /** The tour file as authored: the example id comes from the example entry. */
     record TourFile(String title, @Nullable String counterpart, List<TourStepDto> steps) {
@@ -85,7 +85,7 @@ public class TutorialCatalog {
                 continue;
             }
             // the name becomes a path segment of the example's content URI: no dot segments
-            if (id == null || !EXAMPLE_ID.matcher(id).matches() || id.chars().allMatch(c -> c == '.')) {
+            if (id == null || !BUNDLED_NAME.matcher(id).matches() || id.chars().allMatch(c -> c == '.')) {
                 problems.add(id + ": the name of a bundled example must match " + ExamplesApiController.ID_PATTERN
                     + " and not be dots only");
                 continue;

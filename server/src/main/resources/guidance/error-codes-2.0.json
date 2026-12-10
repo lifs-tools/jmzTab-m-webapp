@@ -640,7 +640,7 @@
   "fix" : "Define smallmolecule_search_engine_score[n] in the metadata section before using the column \"{0}\"."
 }, {
   "code" : 2033,
-  "level" : "Error",
+  "level" : "Warn",
   "keyword" : "MsRunHashMethodNotDefined",
   "category" : "Logical",
   "message" : "ms_run[{0}]-hash is present, so the hash_method of this ms_run should also be present in the metadata section.",
@@ -888,19 +888,19 @@
   "fix" : "Add {1} to \"{0}-assay_refs\", so that the \"undefined\" study variable lists every assay."
 }, {
   "code" : 2065,
-  "level" : "Error",
+  "level" : "Warn",
   "keyword" : "InstrumentNotReferenced",
   "category" : "Logical",
   "message" : "\"{0}\" is defined, but no ms_run[1-n]-instrument_ref refers to it.",
-  "cause" : "An instrument that is defined in the metadata section must be linked to the runs measured on it with ms_run[1-n]-instrument_ref; otherwise it is not known which run used which instrument.",
+  "cause" : "ms_run[1-n]-instrument_ref is optional, but an instrument that no run refers to is not linked to any run, so it is not known which runs it measured. Usually a reference is missing, or the instrument is not needed.",
   "fix" : "Add \"ms_run[n]-instrument_ref {0}\" for each ms_run measured on {0}, or remove {0} if no run used it."
 }, {
   "code" : 2066,
-  "level" : "Error",
+  "level" : "Warn",
   "keyword" : "SampleNotReferenced",
   "category" : "Logical",
   "message" : "\"{0}\" is defined, but no assay[1-n]-sample_ref refers to it.",
-  "cause" : "A sample that is defined in the metadata section must be linked to the assays that analysed it with assay[1-n]-sample_ref.",
+  "cause" : "assay[1-n]-sample_ref is optional, but a sample that no assay refers to is not linked to any assay, so it is not known which assays analysed it. Usually a reference is missing, or the sample is not needed.",
   "fix" : "Add \"assay[n]-sample_ref {0}\" to each assay that analysed {0}, or remove {0} if no assay analysed it."
 }, {
   "code" : 2067,
@@ -958,6 +958,14 @@
   "message" : "The file declares mzTab-M {0}, but uses {1}, which mzTab-M 2.1 introduced.",
   "cause" : "jmzTab-m 1.0.x validates mzTab-M 2.0, which requires the small molecule summary (SML) section and defines neither mzTab-profile nor study_variable_group[1-n].",
   "fix" : "Declare mzTab-version 2.1.0-M and validate the file with jmzTab-m 2.1 or later, or remove {1} if the file follows mzTab-M {0}."
+}, {
+  "code" : 2091,
+  "level" : "Warn",
+  "keyword" : "NoDatabaseVersion",
+  "category" : "Logical",
+  "message" : "\"database[{0}]-version\" is not defined for the \"no database\" entry.",
+  "cause" : "database[1-n]-version is described as mandatory where identification has been performed. The \"no database\" entry declares that no database was used, so a missing version is only a warning; the mzTab-M 2.1 example gives \"Unknown\".",
+  "fix" : "Add the line \"MTD<tab>database[{0}]-version<tab>Unknown\"."
 }, {
   "code" : 3000,
   "level" : "Warn",
