@@ -55,8 +55,13 @@ class ExamplesApiControllerBothLinesTest {
             .andExpect(jsonPath("$.length()").value(28))
             .andExpect(jsonPath("$[?(@.mzTabVersion == null)]").isEmpty())
             .andExpect(jsonPath("$[?(@.mzTabVersion == '2.1.0-M')].id").value(org.hamcrest.Matchers.containsInAnyOrder(
-                "example_study_variable_group.mztab", "official-profile-m.mztab", "official-profile-mf.mztab",
-                "official-profile-mfe.mztab", "official-profile-ms.mztab", "teaching-lipidomics-2.1.mztab",
-                "study-design-2.1.mztab")));
+                "manual_null_null_lipidomics_v2.1.mztab", "example_study_variable_group.mztab",
+                "manual_null_MTD-only.mztab", "lipidcompass-script_226ea96_MTD_SML_LCS-00001-01_v2.1.mztab",
+                "xcms+MsIO_0.0.11_MTBLS1820_onlySMF_v2.1.mztab", "teaching-lipidomics-2.1.mztab",
+                "study-design-2.1.mztab")))
+            // the 2.1 examples are the upstream files on HUPO-PSI/mzTab-M main
+            .andExpect(jsonPath("$[?(@.section == 'example' && @.mzTabVersion == '2.1.0-M')].uri").value(
+                org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.startsWith(
+                    "https://raw.githubusercontent.com/HUPO-PSI/mzTab-M/main/examples/2.1/"))));
     }
 }
