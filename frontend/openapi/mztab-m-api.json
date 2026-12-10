@@ -99,7 +99,7 @@
         "x-mztab-serialize-by-id" : "true"
       },
       "Assay_2_1" : {
-        "description" : "Specification of assay.\n(empty) name: A name for each assay, to serve as a list of the assays that MUST be reported in the following tables.\ncustom: Additional custom parameters or values for a given assay.\nexternal_uri: An external reference uri to further information about the assay, for example via a reference to an object within an ISA-TAB file.\nsample_ref: An association from a given assay to the sample analysed.\nms_run_ref: An association from a given assay to the source MS run. All assays MUST reference exactly one ms_run unless a workflow with pre-fractionation is being encoded, in which case each assay MUST reference n ms_runs where n fractions have been collected. Multiple assays SHOULD reference the same ms_run to capture multiplexed experimental designs.\n",
+        "description" : "Specification of assay.\n(empty) name: A name for each assay, to serve as a list of the assays that MUST be reported in the following tables.\ncustom: Additional custom parameters or values for a given assay.\nexternal_uri: An external reference uri to further information about the assay, for example via a reference to an object within an ISA-TAB file.\nsample_ref: An association from a given assay to the sample analysed.\nms_run_ref: An association from a given assay to the source MS run. All assays MUST reference exactly one ms_run unless a workflow with pre-fractionation is being encoded, in which case each assay MUST reference n ms_runs where n fractions have been collected. Multiple assays SHOULD reference the same ms_run to capture multiplexed experimental designs.\nprotocol_refs: The protocol(s) used for the assay, separated by bars (mzTab-M 2.1).\nparameters: Additional parameters of the assay, as extended parameters separated by bars (mzTab-M 2.1). jmzTab-m also reads the form assay[1-n]-parameter[1-n] used by examples of the 2.1 schema.\n",
         "properties" : {
           "custom" : {
             "default" : [ ],
@@ -132,13 +132,29 @@
             "description" : "The assay name.",
             "type" : "string"
           },
+          "parameters" : {
+            "default" : [ ],
+            "description" : "Additional parameters of the assay, separated by bars. Added in mzTab-M 2.1.",
+            "items" : {
+              "$ref" : "#/components/schemas/ExtendedParameter_2_1"
+            },
+            "type" : "array"
+          },
+          "protocol_refs" : {
+            "default" : [ ],
+            "description" : "The protocol(s) referenced by this assay. Added in mzTab-M 2.1.",
+            "items" : {
+              "$ref" : "#/components/schemas/Protocol_2_1"
+            },
+            "type" : "array"
+          },
           "sample_ref" : {
             "$ref" : "#/components/schemas/Sample_2_1"
           }
         },
         "required" : [ "ms_run_ref", "name" ],
         "type" : "object",
-        "x-mztab-example" : "MTD\tassay[1]\tfirst assay\nMTD\tassay[1]-custom[1]\t[MS, , Assay operator, Fred Blogs]\nMTD\tassay[1]-external_uri\thttps://www.ebi.ac.uk/metabolights/MTBLS517/files/i_Investigation.txt?STUDYASSAY=a_e04_c18pos.txt\nMTD\tassay[1]-sample_ref\tsample[1]\nMTD\tassay[1]-ms_run_ref\tms_run[1]\n",
+        "x-mztab-example" : "MTD\tassay[1]\tfirst assay\nMTD\tassay[1]-custom[1]\t[MS, , Assay operator, Fred Blogs]\nMTD\tassay[1]-external_uri\thttps://www.ebi.ac.uk/metabolights/MTBLS517/files/i_Investigation.txt?STUDYASSAY=a_e04_c18pos.txt\nMTD\tassay[1]-sample_ref\tsample[1]\nMTD\tassay[1]-ms_run_ref\tms_run[1]\nMTD\tassay[1]-protocol_refs\tprotocol[1]|protocol[2]\nMTD\tassay[1]-parameters\t[, , injection volume, 5 uL]\n",
         "x-mztab-serialize-by-id" : "true"
       },
       "CV_2_0" : {
@@ -313,7 +329,7 @@
           },
           "email" : {
             "description" : "The contact's e-mail address.",
-            "pattern" : "^\\w+([\\.-]?\\w+)*@\\w+([\\.-]?\\w+)*(\\.\\w{2,3})+$",
+            "pattern" : "^[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+$",
             "type" : "string"
           },
           "id" : {
@@ -631,6 +647,38 @@
           }
         },
         "type" : "object"
+      },
+      "ExtendedParameter_2_1" : {
+        "description" : "An extended parameter that allows the value field to hold either a plain string or a nested Parameter object. Used where a CV-parameterized value is itself a CV term (e.g. instrument acquisition parameters). Added in mzTab-M 2.1.\nIn mzTab, the nested parameter is written in place of the value, e.g. [MS, MS:1000031, instrument model, [MS, MS:1001911, Q Exactive, ]]. In Java, ExtendedParameter extends Parameter: getValue() returns the string value and getValueParameter() the nested parameter.\n",
+        "properties" : {
+          "cv_accession" : {
+            "default" : "",
+            "type" : "string"
+          },
+          "cv_label" : {
+            "default" : "",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "value" : {
+            "description" : "The value of the parameter, a string or a nested parameter.",
+            "oneOf" : [ {
+              "type" : "string"
+            }, {
+              "$ref" : "#/components/schemas/Parameter_2_1"
+            } ]
+          }
+        },
+        "required" : [ "name", "value" ],
+        "type" : "object",
+        "x-mztab-example" : "[MS, MS:1000031, instrument model, [MS, MS:1000449, LTQ Orbitrap,]]\n[,,A user parameter, The value]\n"
       },
       "FieldRule" : {
         "properties" : {
@@ -1323,7 +1371,7 @@
         "properties" : {
           "assay" : {
             "default" : [ ],
-            "description" : "Specification of assay.\n(empty) name: A name for each assay, to serve as a list of the assays that MUST be reported in the following tables.\ncustom: Additional custom parameters or values for a given assay.\nexternal_uri: An external reference uri to further information about the assay, for example via a reference to an object within an ISA-TAB file.\nsample_ref: An association from a given assay to the sample analysed.\nms_run_ref: An association from a given assay to the source MS run. All assays MUST reference exactly one ms_run unless a workflow with pre-fractionation is being encoded, in which case each assay MUST reference n ms_runs where n fractions have been collected. Multiple assays SHOULD reference the same ms_run to capture multiplexed experimental designs.\n",
+            "description" : "Specification of assay.\n(empty) name: A name for each assay, to serve as a list of the assays that MUST be reported in the following tables.\ncustom: Additional custom parameters or values for a given assay.\nexternal_uri: An external reference uri to further information about the assay, for example via a reference to an object within an ISA-TAB file.\nsample_ref: An association from a given assay to the sample analysed.\nms_run_ref: An association from a given assay to the source MS run. All assays MUST reference exactly one ms_run unless a workflow with pre-fractionation is being encoded, in which case each assay MUST reference n ms_runs where n fractions have been collected. Multiple assays SHOULD reference the same ms_run to capture multiplexed experimental designs.\nprotocol_refs: The protocol(s) used for the assay, separated by bars (mzTab-M 2.1).\nparameters: Additional parameters of the assay, as extended parameters separated by bars (mzTab-M 2.1). jmzTab-m also reads the form assay[1-n]-parameter[1-n] used by examples of the 2.1 schema.\n",
             "items" : {
               "$ref" : "#/components/schemas/Assay_2_1"
             },
@@ -1436,12 +1484,12 @@
           },
           "ms_run" : {
             "default" : [ ],
-            "description" : "Specification of ms_run.\nlocation: Location of the external data file e.g. raw files on which analysis has been performed. If the actual location of the MS run is unknown, a “null” MUST be used as a place holder value, since the [1-n] cardinality is referenced elsewhere. If pre-fractionation has been performed, then [1-n] ms_runs SHOULD be created per assay.\ninstrument_ref: If different instruments are used in different runs, instrument_ref can be used to link a specific instrument to a specific run.\nformat: Parameter specifying the data format of the external MS data file. If ms_run[1-n]-format is present, ms_run[1-n]-id_format SHOULD also be present, following the parameters specified in Table 1.\nid_format: Parameter specifying the id format used in the external data file. If ms_run[1-n]-id_format is present, ms_run[1-n]-format SHOULD also be present.\nfragmentation_method: The type(s) of fragmentation used in a given ms run.\nscan_polarity: The polarity mode of a given run. Usually only one value SHOULD be given here except for the case of mixed polarity runs.\nhash: Hash value of the corresponding external MS data file defined in ms_run[1-n]-location. If ms_run[1-n]-hash is present, ms_run[1-n]-hash_method SHOULD also be present.\nhash_method: A parameter specifying the hash methods used to generate the String in ms_run[1-n]-hash. Specifics of the hash method used MAY follow the definitions of the mzML format. If ms_run[1-n]-hash is present, ms_run[1-n]-hash_method SHOULD also be present.\nusi_identifier: An identifier for the MS run based on the Universal Spectrum Identifier (USI) specification. Every deposited MS run can be referenced with a shortened form: mzspec:<collection>:<msRun>. A format suffix MAY be specified (e.g. mzspec:<collection>:<msRun>.RAW) to signify a specific file type. If specified, the format suffix should align with ms_run[1-n]-format and the ms_run[1-n]-location suffix.\n",
+            "description" : "Specification of ms_run.\nlocation: Location of the external data file e.g. raw files on which analysis has been performed. If the actual location of the MS run is unknown, a “null” MUST be used as a place holder value, since the [1-n] cardinality is referenced elsewhere. If pre-fractionation has been performed, then [1-n] ms_runs SHOULD be created per assay.\ninstrument_ref: If different instruments are used in different runs, instrument_ref can be used to link a specific instrument to a specific run.\nformat: Parameter specifying the data format of the external MS data file. If ms_run[1-n]-format is present, ms_run[1-n]-id_format SHOULD also be present, following the parameters specified in Table 1.\nid_format: Parameter specifying the id format used in the external data file. If ms_run[1-n]-id_format is present, ms_run[1-n]-format SHOULD also be present.\nfragmentation_method: The type(s) of fragmentation used in a given ms run.\nscan_polarity: The polarity mode of a given run. Usually only one value SHOULD be given here except for the case of mixed polarity runs.\nhash: Hash value of the corresponding external MS data file defined in ms_run[1-n]-location. If ms_run[1-n]-hash is present, ms_run[1-n]-hash_method SHOULD also be present.\nhash_method: A parameter specifying the hash methods used to generate the String in ms_run[1-n]-hash. Specifics of the hash method used MAY follow the definitions of the mzML format. If ms_run[1-n]-hash is present, ms_run[1-n]-hash_method SHOULD also be present.\nusi_identifier: An identifier for the MS run based on the Universal Spectrum Identifier (USI) specification. Every deposited MS run can be referenced with a shortened form: mzspec:<collection>:<msRun>. A format suffix MAY be specified (e.g. mzspec:<collection>:<msRun>.RAW) to signify a specific file type. If specified, the format suffix should align with ms_run[1-n]-format and the ms_run[1-n]-location suffix.\nparameters: Additional parameters of the MS run, as extended parameters separated by bars (mzTab-M 2.1). jmzTab-m also reads the form ms_run[1-n]-parameter[1-n] used by examples of the 2.1 schema.\n",
             "items" : {
               "$ref" : "#/components/schemas/MsRun_2_1"
             },
             "type" : "array",
-            "x-mztab-example" : "COM\tlocation can be a local or remote URI\nMTD\tms_run[1]-location\tfile:///C:/path/to/my/file.mzML\nMTD\tms_run[1]-instrument_ref\tinstrument[1]\nMTD\tms_run[1]-format\t[MS, MS:1000584, mzML file, ]\nMTD\tms_run[1]-id_format\t[MS, MS:1000530, mzML unique identifier, ]\nMTD\tms_run[1]-fragmentation_method[1]\t[MS, MS:1000133, CID, ]\nCOM\tfor mixed polarity scan scenarios\nMTD\tms_run[1]-scan_polarity[1]\t[MS, MS:1000130, positive scan, ]\nMTD\tms_run[1]-scan_polarity[2]\t[MS, MS:1000129, negative scan, ]\nMTD\tms_run[1]-hash_method\t[MS, MS:1000569, SHA-1, ]\nMTD\tms_run[1]-hash\tde9f2c7fd25e1b3afad3e85a0bd17d9b100db4b3\nMTD\tms_run[1]-usi_identifier\tmzspec:PXD000561:Adult_Frontalcortex_bRP_Elite_85_f09\n"
+            "x-mztab-example" : "COM\tlocation can be a local or remote URI\nMTD\tms_run[1]-location\tfile:///C:/path/to/my/file.mzML\nMTD\tms_run[1]-instrument_ref\tinstrument[1]\nMTD\tms_run[1]-format\t[MS, MS:1000584, mzML file, ]\nMTD\tms_run[1]-id_format\t[MS, MS:1000530, mzML unique identifier, ]\nMTD\tms_run[1]-fragmentation_method[1]\t[MS, MS:1000133, CID, ]\nCOM\tfor mixed polarity scan scenarios\nMTD\tms_run[1]-scan_polarity[1]\t[MS, MS:1000130, positive scan, ]\nMTD\tms_run[1]-scan_polarity[2]\t[MS, MS:1000129, negative scan, ]\nMTD\tms_run[1]-hash_method\t[MS, MS:1000569, SHA-1, ]\nMTD\tms_run[1]-hash\tde9f2c7fd25e1b3afad3e85a0bd17d9b100db4b3\nMTD\tms_run[1]-usi_identifier\tmzspec:PXD000561:Adult_Frontalcortex_bRP_Elite_85_f09\nMTD\tms_run[1]-parameters\t[MS, MS:1000031, instrument model, [MS, MS:1000449, LTQ Orbitrap,]]\n"
           },
           "mzTab-ID" : {
             "description" : "The ID of the mzTab file, this could be supplied by the repository from which it is downloaded or a local identifier from the lab producing the file. It is not intended to be a globally unique ID but carry some locally useful meaning.\n",
@@ -1467,6 +1515,15 @@
             "enum" : [ "MTD" ],
             "example" : "MTD",
             "type" : "string"
+          },
+          "protocol" : {
+            "default" : [ ],
+            "description" : "The protocol(s) used in the experiment, each with a name, a type, an optional description and optional parameters. Protocols are referenced from assays by assay[1-n]-protocol_refs. Added in mzTab-M 2.1.\n",
+            "items" : {
+              "$ref" : "#/components/schemas/Protocol_2_1"
+            },
+            "type" : "array",
+            "x-mztab-example" : "MTD\tprotocol[1]-name\tExtraction\nMTD\tprotocol[1]-type\t[MSIO, MSIO:0000141, metabolite extraction, ]\nMTD\tprotocol[1]-description\tExtraction using 80% methanol\nMTD\tprotocol[1]-parameters\t[MSIO, MSIO:0000107, quenching, [MSIO, MSIO:0000109, liquid nitrogen, ]]\n"
           },
           "publication" : {
             "default" : [ ],
@@ -1518,7 +1575,7 @@
           },
           "study_variable" : {
             "default" : [ ],
-            "description" : "Specification of study_variable.\n(empty) name: A name for each study variable (experimental condition or factor), to serve as a list of the study variables that MUST be reported in the following tables. For software that does not capture study variables, a single study variable MUST be reported, linking to all assays. This single study variable MUST have the identifier “undefined“.\nassay_refs: Bar-separated references to the IDs of assays grouped in the study variable.\naverage_function: The function used to calculate the study variable quantification value and the operation used is not arithmetic mean (default) e.g. “geometric mean”, “median”. The 1-n refers to different study variables.\nvariation_function: The function used to calculate the study variable quantification variation value if it is reported and the operation used is not coefficient of variation (default) e.g. “standard error”.\ndescription: A textual description of the study variable.\n",
+            "description" : "Specification of study_variable.\n(empty) name: A name for each study variable (experimental condition or factor), to serve as a list of the study variables that MUST be reported in the following tables. For software that does not capture study variables, a single study variable MUST be reported, linking to all assays. This single study variable MUST have the identifier “undefined“.\nFor the datatype Parameter of its study variable group (mzTab-M 2.1), the name of a study variable is a parameter.\nassay_refs: Bar-separated references to the IDs of assays grouped in the study variable.\nms_run_refs: Bar-separated references to the IDs of the MS runs of the study variable (mzTab-M 2.1). jmzTab-m also reads the form study_variable[1-n]-ms_run_ref used by examples of the 2.1 schema.\naverage_function: The function used to calculate the study variable quantification value and the operation used is not arithmetic mean (default) e.g. “geometric mean”, “median”. The 1-n refers to different study variables.\nvariation_function: The function used to calculate the study variable quantification variation value if it is reported and the operation used is not coefficient of variation (default) e.g. “standard error”.\ndescription: A textual description of the study variable.\n",
             "items" : {
               "$ref" : "#/components/schemas/StudyVariable_2_1"
             },
@@ -1527,7 +1584,7 @@
           },
           "study_variable_group" : {
             "default" : [ ],
-            "description" : "Specification of study_variable_group.\n(empty) parameter: A parameter defining the group to which study variables belong, allowing grouping of related study variables that belong to the same experimental design factor in multi-factorial designs. For software that does not capture study variables, a single study_variable_group MUST be reported, linking to the single study variable, and MUST have the identifier \"undefined\".\ndescription: A textual description of the study variable group.\ntype: The statistical type of the group variable, which determines how the values should be interpreted in a statistical analysis context. The type MUST be a term from the STATO ontology, and SHOULD be one of [STATO, STATO:0000252, categorical variable], [STATO, STATO:0000228, ordinal variable], or [STATO, STATO:0000251, continuous variable].\ndatatype: The datatype of the group variable, used to disambiguate how the associated values are encoded and parsed. Optional, but producers SHOULD provide it to simplify interpretation by downstream consumers. Supported values are xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, and xsd:anyURI.\nunit: An optional parameter specifying the unit of the study variable group.\nstudy_variable_refs: Bar-separated references to the study variables that belong to this group.\n",
+            "description" : "Specification of study_variable_group.\n(empty) parameter: A parameter defining the group to which study variables belong, allowing grouping of related study variables that belong to the same experimental design factor in multi-factorial designs. For software that does not capture study variables, a single study_variable_group MUST be reported, linking to the single study variable, and MUST have the identifier \"undefined\".\ndescription: A textual description of the study variable group.\ntype: The statistical type of the group variable, which determines how the values should be interpreted in a statistical analysis context. The type MUST be a term from the STATO ontology, and SHOULD be one of [STATO, STATO:0000252, categorical variable], [STATO, STATO:0000228, ordinal variable], or [STATO, STATO:0000251, continuous variable].\ndatatype: The datatype of the group variable, used to disambiguate how the associated values are encoded and parsed. Optional, but producers SHOULD provide it to simplify interpretation by downstream consumers. Supported values are xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, xsd:anyURI, and Parameter (mzTab-M 2.1). For the datatype Parameter, the names of the study variables of the group are parameters, e.g. [NCIT, NCIT:C20197, Male, ].\nunit: An optional parameter specifying the unit of the study variable group.\nstudy_variable_refs: Bar-separated references to the study variables that belong to this group.\n",
             "items" : {
               "$ref" : "#/components/schemas/StudyVariableGroup_2_1"
             },
@@ -1549,7 +1606,7 @@
             "x-mztab-example" : "MTD\turi[1]\thttps://www.ebi.ac.uk/metabolights/MTBLS517\n"
           }
         },
-        "required" : [ "assay", "cv", "database", "fileDescription", "id_confidence_measure", "ms_run", "mzTab-ID", "mzTab-version", "prefix", "quantification_method", "small_molecule-quantification_unit", "small_molecule_feature-quantification_unit", "software", "study_variable", "study_variable_group" ],
+        "required" : [ "assay", "cv", "ms_run", "mzTab-ID", "mzTab-version", "prefix", "software", "study_variable", "study_variable_group" ],
         "type" : "object",
         "x-mztab-example" : "MTD\tmzTab-version\t2.0.0-M\nMTD\tmzTab-ID\tMTBL1234\nMTD\ttitle\tEffects of Rapamycin on metabolite profile\n...\n"
       },
@@ -1626,7 +1683,7 @@
         "x-mztab-serialize-by-id" : "true"
       },
       "MsRun_2_1" : {
-        "description" : "Specification of ms_run.\nlocation: Location of the external data file e.g. raw files on which analysis has been performed. If the actual location of the MS run is unknown, a “null” MUST be used as a place holder value, since the [1-n] cardinality is referenced elsewhere. If pre-fractionation has been performed, then [1-n] ms_runs SHOULD be created per assay.\ninstrument_ref: If different instruments are used in different runs, instrument_ref can be used to link a specific instrument to a specific run.\nformat: Parameter specifying the data format of the external MS data file. If ms_run[1-n]-format is present, ms_run[1-n]-id_format SHOULD also be present, following the parameters specified in Table 1.\nid_format: Parameter specifying the id format used in the external data file. If ms_run[1-n]-id_format is present, ms_run[1-n]-format SHOULD also be present.\nfragmentation_method: The type(s) of fragmentation used in a given ms run.\nscan_polarity: The polarity mode of a given run. Usually only one value SHOULD be given here except for the case of mixed polarity runs.\nhash: Hash value of the corresponding external MS data file defined in ms_run[1-n]-location. If ms_run[1-n]-hash is present, ms_run[1-n]-hash_method SHOULD also be present.\nhash_method: A parameter specifying the hash methods used to generate the String in ms_run[1-n]-hash. Specifics of the hash method used MAY follow the definitions of the mzML format. If ms_run[1-n]-hash is present, ms_run[1-n]-hash_method SHOULD also be present.\nusi_identifier: An identifier for the MS run based on the Universal Spectrum Identifier (USI) specification. Every deposited MS run can be referenced with a shortened form: mzspec:<collection>:<msRun>. A format suffix MAY be specified (e.g. mzspec:<collection>:<msRun>.RAW) to signify a specific file type. If specified, the format suffix should align with ms_run[1-n]-format and the ms_run[1-n]-location suffix.\n",
+        "description" : "Specification of ms_run.\nlocation: Location of the external data file e.g. raw files on which analysis has been performed. If the actual location of the MS run is unknown, a “null” MUST be used as a place holder value, since the [1-n] cardinality is referenced elsewhere. If pre-fractionation has been performed, then [1-n] ms_runs SHOULD be created per assay.\ninstrument_ref: If different instruments are used in different runs, instrument_ref can be used to link a specific instrument to a specific run.\nformat: Parameter specifying the data format of the external MS data file. If ms_run[1-n]-format is present, ms_run[1-n]-id_format SHOULD also be present, following the parameters specified in Table 1.\nid_format: Parameter specifying the id format used in the external data file. If ms_run[1-n]-id_format is present, ms_run[1-n]-format SHOULD also be present.\nfragmentation_method: The type(s) of fragmentation used in a given ms run.\nscan_polarity: The polarity mode of a given run. Usually only one value SHOULD be given here except for the case of mixed polarity runs.\nhash: Hash value of the corresponding external MS data file defined in ms_run[1-n]-location. If ms_run[1-n]-hash is present, ms_run[1-n]-hash_method SHOULD also be present.\nhash_method: A parameter specifying the hash methods used to generate the String in ms_run[1-n]-hash. Specifics of the hash method used MAY follow the definitions of the mzML format. If ms_run[1-n]-hash is present, ms_run[1-n]-hash_method SHOULD also be present.\nusi_identifier: An identifier for the MS run based on the Universal Spectrum Identifier (USI) specification. Every deposited MS run can be referenced with a shortened form: mzspec:<collection>:<msRun>. A format suffix MAY be specified (e.g. mzspec:<collection>:<msRun>.RAW) to signify a specific file type. If specified, the format suffix should align with ms_run[1-n]-format and the ms_run[1-n]-location suffix.\nparameters: Additional parameters of the MS run, as extended parameters separated by bars (mzTab-M 2.1). jmzTab-m also reads the form ms_run[1-n]-parameter[1-n] used by examples of the 2.1 schema.\n",
         "properties" : {
           "format" : {
             "$ref" : "#/components/schemas/Parameter_2_1"
@@ -1658,13 +1715,21 @@
             "$ref" : "#/components/schemas/Instrument_2_1"
           },
           "location" : {
-            "description" : "The msRun's location URI.",
+            "description" : "The msRun's location URI, or null if the location is unknown. The property is required: \"null\" MUST be used when the location is unknown, since ms_run[n] is referenced elsewhere.\n",
             "format" : "uri",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "name" : {
             "description" : "The msRun's name.",
             "type" : "string"
+          },
+          "parameters" : {
+            "default" : [ ],
+            "description" : "Additional parameters of the MS run, separated by bars. Added in mzTab-M 2.1.",
+            "items" : {
+              "$ref" : "#/components/schemas/ExtendedParameter_2_1"
+            },
+            "type" : "array"
           },
           "scan_polarity" : {
             "default" : [ ],
@@ -1681,7 +1746,7 @@
         },
         "required" : [ "id", "location" ],
         "type" : "object",
-        "x-mztab-example" : "COM\tlocation can be a local or remote URI\nMTD\tms_run[1]-location\tfile:///C:/path/to/my/file.mzML\nMTD\tms_run[1]-instrument_ref\tinstrument[1]\nMTD\tms_run[1]-format\t[MS, MS:1000584, mzML file, ]\nMTD\tms_run[1]-id_format\t[MS, MS:1000530, mzML unique identifier, ]\nMTD\tms_run[1]-fragmentation_method[1]\t[MS, MS:1000133, CID, ]\nCOM\tfor mixed polarity scan scenarios\nMTD\tms_run[1]-scan_polarity[1]\t[MS, MS:1000130, positive scan, ]\nMTD\tms_run[1]-scan_polarity[2]\t[MS, MS:1000129, negative scan, ]\nMTD\tms_run[1]-hash_method\t[MS, MS:1000569, SHA-1, ]\nMTD\tms_run[1]-hash\tde9f2c7fd25e1b3afad3e85a0bd17d9b100db4b3\nMTD\tms_run[1]-usi_identifier\tmzspec:PXD000561:Adult_Frontalcortex_bRP_Elite_85_f09\n",
+        "x-mztab-example" : "COM\tlocation can be a local or remote URI\nMTD\tms_run[1]-location\tfile:///C:/path/to/my/file.mzML\nMTD\tms_run[1]-instrument_ref\tinstrument[1]\nMTD\tms_run[1]-format\t[MS, MS:1000584, mzML file, ]\nMTD\tms_run[1]-id_format\t[MS, MS:1000530, mzML unique identifier, ]\nMTD\tms_run[1]-fragmentation_method[1]\t[MS, MS:1000133, CID, ]\nCOM\tfor mixed polarity scan scenarios\nMTD\tms_run[1]-scan_polarity[1]\t[MS, MS:1000130, positive scan, ]\nMTD\tms_run[1]-scan_polarity[2]\t[MS, MS:1000129, negative scan, ]\nMTD\tms_run[1]-hash_method\t[MS, MS:1000569, SHA-1, ]\nMTD\tms_run[1]-hash\tde9f2c7fd25e1b3afad3e85a0bd17d9b100db4b3\nMTD\tms_run[1]-usi_identifier\tmzspec:PXD000561:Adult_Frontalcortex_bRP_Elite_85_f09\nMTD\tms_run[1]-parameters\t[MS, MS:1000031, instrument model, [MS, MS:1000449, LTQ Orbitrap,]]\n",
         "x-mztab-serialize-by-id" : "true"
       },
       "MzTabProfile_2_0" : {
@@ -1690,8 +1755,8 @@
         "type" : "string"
       },
       "MzTabProfile_2_1" : {
-        "description" : "The mzTab-M profile a file conforms to. The profile declares which of the four tables are present: M (metadata only), M+S (metadata + small molecule summary), M+F (metadata + small molecule feature), M+F+E (metadata + feature + evidence), M+S+F+E (metadata + summary + feature + evidence, the classic full file).\n",
-        "enum" : [ "M", "M+S", "M+F", "M+F+E", "M+S+F+E" ],
+        "description" : "The mzTab-M profile a file conforms to. The profile declares which of the four tables are present: M (metadata only), M+S (metadata + small molecule summary), M+F (metadata + small molecule feature), M+S+F (metadata + summary + feature, permitted but discouraged), M+F+E (metadata + feature + evidence), M+S+F+E (metadata + summary + feature + evidence, the classic full file).\n",
+        "enum" : [ "M", "M+S", "M+F", "M+S+F", "M+F+E", "M+S+F+E" ],
         "type" : "string"
       },
       "MzTab_2_0" : {
@@ -1773,11 +1838,10 @@
             "items" : {
               "$ref" : "#/components/schemas/SmallMoleculeSummary_2_1"
             },
-            "minItems" : 1,
             "type" : "array"
           }
         },
-        "required" : [ "metadata", "smallMoleculeEvidence", "smallMoleculeFeature", "smallMoleculeSummary" ],
+        "required" : [ "metadata" ],
         "type" : "object"
       },
       "NewFile" : {
@@ -1909,6 +1973,40 @@
         },
         "type" : "object"
       },
+      "Protocol_2_1" : {
+        "description" : "A protocol describing one or more steps of an experimental procedure, such as sample preparation, data acquisition or data processing. Protocols are referenced from assays. Added in mzTab-M 2.1.\nname: The protocol name.\ntype: The protocol type, as defined by the parameter.\ndescription: Description of the protocol.\nparameters: The protocol parameters, as extended parameters separated by bars.\n",
+        "properties" : {
+          "description" : {
+            "description" : "Description of the protocol.",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "The protocol name.",
+            "type" : "string"
+          },
+          "parameters" : {
+            "default" : [ ],
+            "description" : "The protocol parameters, separated by bars.",
+            "items" : {
+              "$ref" : "#/components/schemas/ExtendedParameter_2_1"
+            },
+            "type" : "array"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/Parameter_2_1",
+            "description" : "The protocol type, as defined by the parameter."
+          }
+        },
+        "required" : [ "name", "type" ],
+        "type" : "object",
+        "x-mztab-example" : "MTD\tprotocol[1]-name\tExtraction\nMTD\tprotocol[1]-type\t[MSIO, MSIO:0000141, metabolite extraction, ]\nMTD\tprotocol[1]-description\tExtraction using 80% methanol\nMTD\tprotocol[1]-parameters\t[MSIO, MSIO:0000107, quenching, [MSIO, MSIO:0000109, liquid nitrogen, ]]\n",
+        "x-mztab-serialize-by-id" : "true"
+      },
       "PublicationItem_2_0" : {
         "description" : "A publication item, defined by a qualifier and a native accession, e.g. pubmed id.",
         "properties" : {
@@ -1973,7 +2071,7 @@
             "minimum" : 1,
             "type" : "integer"
           },
-          "publicationItems" : {
+          "publication_items" : {
             "default" : [ ],
             "description" : "The publication item ids referenced by this publication.",
             "items" : {
@@ -1982,7 +2080,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "publicationItems" ],
+        "required" : [ "publication_items" ],
         "type" : "object",
         "x-mztab-example" : "MTD\tpublication[1]\tpubmed:21063943|doi:10.1007/978-1-60761-987-1_6\nMTD\tpublication[2]\tpubmed:20615486|doi:10.1016/j.jprot.2010.06.008\n",
         "x-mztab-serialize-by-id" : "true"
@@ -2097,7 +2195,7 @@
             "minimum" : 1,
             "type" : "integer"
           },
-          "sampleProcessing" : {
+          "sample_processing" : {
             "default" : [ ],
             "description" : "Parameters specifiying sample processing that was applied within one step.",
             "items" : {
@@ -3225,11 +3323,11 @@
             "$ref" : "#/components/schemas/MsRun_2_1"
           },
           "reference" : {
-            "description" : "The (vendor-dependendent) reference string to the actual mass spectrum.\n",
+            "description" : "The (vendor-dependent) reference string to the actual mass spectrum, or null when the spectra_ref names only the ms_run, i.e. when no spectrum was used for the identification.\n",
             "type" : "string"
           }
         },
-        "required" : [ "ms_run", "reference" ],
+        "required" : [ "ms_run" ],
         "type" : "object",
         "x-mztab-example" : "SEH\tSME_ID\t…\tspectra_ref\t…\nSME\t1\t\t\tms_run[1]:index=5\t…\n"
       },
@@ -3324,10 +3422,10 @@
         "x-mztab-serialize-by-id" : "true"
       },
       "StudyVariableGroup_2_1" : {
-        "description" : "Specification of study_variable_group.\n(empty) name/parameter: A parameter defining the group to which study variables belong. This allows grouping of related study variables that belong to the same experimental design factor in multi-factorial designs. The parameter can be either a CV Parameter (e.g., [OBI, OBI:0001667, organism development stage, ]) or a user-defined parameter (e.g., [,,sex,]). For software that does not capture study variables, a single study_variable_group MUST be reported, linking to the single study variable, and MUST have the identifier \"undefined\". Added in mzTab-M 2.1.\ndescription: A textual description of the study variable group.\ntype: The statistical type of the group variable, which determines how the values should be interpreted in a statistical analysis context. The type MUST be a term from the STATO ontology, and SHOULD be one of [STATO, STATO:0000252, categorical variable], [STATO, STATO:0000228, ordinal variable], or [STATO, STATO:0000251, continuous variable].\ndatatype: The datatype of the group variable, used to disambiguate how the associated values are encoded and parsed. Optional, but producers SHOULD provide it to simplify interpretation by downstream consumers. Supported values are xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, and xsd:anyURI. Date, time and dateTime values MUST be encoded in ISO 8601 format.\nunit: An optional parameter specifying the unit of the study variable group (e.g., day, hour, concentration, etc.).\nstudy_variable_refs: Bar-separated references to the study variables that belong to this group. Every group MUST reference at least one study variable, and every study variable MUST be referenced by exactly one group when study variable groups are defined.\n",
+        "description" : "Specification of study_variable_group.\n(empty) name/parameter: A parameter defining the group to which study variables belong. This allows grouping of related study variables that belong to the same experimental design factor in multi-factorial designs. The parameter can be either a CV Parameter (e.g., [OBI, OBI:0001667, organism development stage, ]) or a user-defined parameter (e.g., [,,sex,]). For software that does not capture study variables, a single study_variable_group MUST be reported, linking to the single study variable, and MUST have the identifier \"undefined\". Added in mzTab-M 2.1.\ndescription: A textual description of the study variable group.\ntype: The statistical type of the group variable, which determines how the values should be interpreted in a statistical analysis context. The type MUST be a term from the STATO ontology, and SHOULD be one of [STATO, STATO:0000252, categorical variable], [STATO, STATO:0000228, ordinal variable], or [STATO, STATO:0000251, continuous variable].\ndatatype: The datatype of the group variable, used to disambiguate how the associated values are encoded and parsed. Optional, but producers SHOULD provide it to simplify interpretation by downstream consumers. Supported values are xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, xsd:anyURI, and Parameter (mzTab-M 2.1). For the datatype Parameter, the names of the study variables of the group are parameters, e.g. [NCIT, NCIT:C20197, Male, ]. Date, time and dateTime values MUST be encoded in ISO 8601 format.\nunit: An optional parameter specifying the unit of the study variable group (e.g., day, hour, concentration, etc.).\nstudy_variable_refs: Bar-separated references to the study variables that belong to this group. Every group MUST reference at least one study variable, and every study variable MUST be referenced by exactly one group when study variable groups are defined.\n",
         "properties" : {
           "datatype" : {
-            "description" : "The datatype of the group variable, used to disambiguate how the associated values are encoded and parsed in mzTab-M files and how they could be handled in programming languages. Optional, but producers of mzTab-M 2.1.0 SHOULD provide a value to simplify interpretation by downstream consumers. Supported values are xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, and xsd:anyURI. Date, time and dateTime values MUST be encoded in ISO 8601 format.\n",
+            "description" : "The datatype of the group variable, used to disambiguate how the associated values are encoded and parsed in mzTab-M files and how they could be handled in programming languages. Optional, but producers of mzTab-M 2.1.0 SHOULD provide a value to simplify interpretation by downstream consumers. Supported values are xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:date, xsd:time, xsd:dateTime, xsd:anyURI, and Parameter (mzTab-M 2.1). For the datatype Parameter, the names of the study variables of the group are parameters, e.g. [NCIT, NCIT:C20197, Male, ]. Date, time and dateTime values MUST be encoded in ISO 8601 format.\n",
             "type" : "string"
           },
           "description" : {
@@ -3340,7 +3438,7 @@
             "minimum" : 1,
             "type" : "integer"
           },
-          "parameter" : {
+          "name" : {
             "$ref" : "#/components/schemas/Parameter_2_1",
             "description" : "A CV or user parameter defining the study variable group."
           },
@@ -3361,7 +3459,7 @@
             "description" : "An optional parameter specifying the unit of the study variable group (e.g., day, hour, concentration, etc.)."
           }
         },
-        "required" : [ "description", "id", "parameter" ],
+        "required" : [ "description", "id", "name" ],
         "type" : "object",
         "x-mztab-example" : "MTD\tstudy_variable_group[1]\t[PATO, PATO:0000383, sex, ]\nMTD\tstudy_variable_group[1]-description\tSex of the individual\nMTD\tstudy_variable_group[1]-type\t[STATO, STATO:0000252, categorical variable, ]\nMTD\tstudy_variable_group[1]-datatype\txsd:string\nMTD\tstudy_variable_group[1]-study_variable_refs\tstudy_variable[1]| study_variable[2]\nMTD\tstudy_variable_group[2]\t[PATO, PATO:0000384, timepoint, ]\nMTD\tstudy_variable_group[2]-description\tTime after treatment\nMTD\tstudy_variable_group[2]-type\t[STATO, STATO:0000228, ordinal variable, ]\nMTD\tstudy_variable_group[2]-datatype\txsd:integer\nMTD\tstudy_variable_group[2]-unit\t[UO, UO:0000033, day, ]\nMTD\tstudy_variable_group[2]-study_variable_refs\tstudy_variable[3]| study_variable[4]| study_variable[5]\nMTD\tstudy_variable[1]\tFemale\nMTD\tstudy_variable[1]-assay_refs\tassay[1]| assay[2]| assay[3]\nMTD\tstudy_variable[2]\tMale\nMTD\tstudy_variable[2]-assay_refs\tassay[4]| assay[5]| assay[6]\n",
         "x-mztab-serialize-by-id" : "true"
@@ -3411,7 +3509,7 @@
         "x-mztab-serialize-by-id" : "true"
       },
       "StudyVariable_2_1" : {
-        "description" : "Specification of study_variable.\n(empty) name: A name for each study variable (experimental condition or factor), to serve as a list of the study variables that MUST be reported in the following tables. For software that does not capture study variables, a single study variable MUST be reported, linking to all assays. This single study variable MUST have the identifier “undefined“.\nassay_refs: Bar-separated references to the IDs of assays grouped in the study variable.\naverage_function: The function used to calculate the study variable quantification value and the operation used is not arithmetic mean (default) e.g. “geometric mean”, “median”. The 1-n refers to different study variables.\nvariation_function: The function used to calculate the study variable quantification variation value if it is reported and the operation used is not coefficient of variation (default) e.g. “standard error”.\ndescription: A textual description of the study variable.\n",
+        "description" : "Specification of study_variable.\n(empty) name: A name for each study variable (experimental condition or factor), to serve as a list of the study variables that MUST be reported in the following tables. For software that does not capture study variables, a single study variable MUST be reported, linking to all assays. This single study variable MUST have the identifier “undefined“.\nFor the datatype Parameter of its study variable group (mzTab-M 2.1), the name of a study variable is a parameter.\nassay_refs: Bar-separated references to the IDs of assays grouped in the study variable.\nms_run_refs: Bar-separated references to the IDs of the MS runs of the study variable (mzTab-M 2.1). jmzTab-m also reads the form study_variable[1-n]-ms_run_ref used by examples of the 2.1 schema.\naverage_function: The function used to calculate the study variable quantification value and the operation used is not arithmetic mean (default) e.g. “geometric mean”, “median”. The 1-n refers to different study variables.\nvariation_function: The function used to calculate the study variable quantification variation value if it is reported and the operation used is not coefficient of variation (default) e.g. “standard error”.\ndescription: A textual description of the study variable.\n",
         "properties" : {
           "assay_refs" : {
             "default" : [ ],
@@ -3433,9 +3531,21 @@
             "minimum" : 1,
             "type" : "integer"
           },
+          "ms_run_refs" : {
+            "default" : [ ],
+            "description" : "The ms run(s) referenced by this study variable. Added in mzTab-M 2.1.",
+            "items" : {
+              "$ref" : "#/components/schemas/MsRun_2_1"
+            },
+            "type" : "array"
+          },
           "name" : {
-            "description" : "The study variable name.",
-            "type" : "string"
+            "description" : "The study variable name. Encoded according to the datatype of the study variable group of the study variable: a string, or, for the datatype Parameter (mzTab-M 2.1), a parameter, e.g. [NCIT, NCIT:C20197, Male, ] or [,,Male,]. In Java, getName() returns the name as written in mzTab and getNameParameter() the parameter.\n",
+            "oneOf" : [ {
+              "type" : "string"
+            }, {
+              "$ref" : "#/components/schemas/Parameter_2_1"
+            } ]
           },
           "variation_function" : {
             "$ref" : "#/components/schemas/Parameter_2_1"
@@ -3443,7 +3553,7 @@
         },
         "required" : [ "id", "name" ],
         "type" : "object",
-        "x-mztab-example" : "MTD\tstudy_variable[1]\tcontrol\nMTD\tstudy_variable[1]-assay_refs\tassay[1]| assay[2]| assay[3]\nMTD\tstudy_variable-average_function\t[MS, MS:1002883, median, ]\nMTD\tstudy_variable-variation_function\t[MS, MS:1002885, standard error, ]\nMTD\tstudy_variable[1]-description\tGroup B (spike-in 0.74 fmol/uL)\nMTD\tstudy_variable[2]\t1 minute 0.5mg rapamycin\n",
+        "x-mztab-example" : "MTD\tstudy_variable[1]\tcontrol\nMTD\tstudy_variable[1]-assay_refs\tassay[1]| assay[2]| assay[3]\nMTD\tstudy_variable-average_function\t[MS, MS:1002883, median, ]\nMTD\tstudy_variable-variation_function\t[MS, MS:1002885, standard error, ]\nMTD\tstudy_variable[1]-ms_run_refs\tms_run[1]| ms_run[2]\nMTD\tstudy_variable[1]-description\tGroup B (spike-in 0.74 fmol/uL)\nMTD\tstudy_variable[2]\t1 minute 0.5mg rapamycin\n",
         "x-mztab-serialize-by-id" : "true"
       },
       "Suggestion" : {
@@ -3678,8 +3788,7 @@
           }
         },
         "type" : "object",
-        "x-mztab-example" : "MTD\turi[1]\thttps://www.ebi.ac.uk/metabolights/MTBLS517\n…\nMTD\texternal_study_uri[1]\thttps://www.ebi.ac.uk/metabolights/MTBLS517/files/i_Investigation.txt\n",
-        "x-mztab-serialize-by-id" : "true"
+        "x-mztab-example" : "MTD\turi[1]\thttps://www.ebi.ac.uk/metabolights/MTBLS517\n…\nMTD\texternal_study_uri[1]\thttps://www.ebi.ac.uk/metabolights/MTBLS517/files/i_Investigation.txt\n"
       },
       "ValidationLocation" : {
         "properties" : {
