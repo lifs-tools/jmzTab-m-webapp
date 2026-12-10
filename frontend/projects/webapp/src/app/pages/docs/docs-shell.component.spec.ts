@@ -34,6 +34,7 @@ describe('DocsShellComponent', () => {
               { path: 'fixing', component: Blank },
               { path: 'new-file', component: Blank },
               { path: 'problems', component: Blank },
+              { path: 'codes', component: Blank },
               { path: 'integration', component: Blank },
               { path: 'about', component: Blank },
             ],
@@ -81,6 +82,7 @@ describe('DocsShellComponent', () => {
       'Fixing a file',
       'Starting a new file',
       'Common problems',
+      'Validator messages',
       'For tools and services',
       'About this service',
     ]);
@@ -98,6 +100,9 @@ describe('DocsShellComponent', () => {
 
     await harness.navigateByUrl('/docs/problems');
     expect(pager().querySelector('a[rel=prev]')?.getAttribute('href')).toBe('/docs/new-file');
+    expect(pager().querySelector('a[rel=next]')?.getAttribute('href')).toBe('/docs/codes');
+
+    await harness.navigateByUrl('/docs/codes');
     expect(pager().querySelector('a[rel=next]')?.getAttribute('href')).toBe('/docs/integration');
 
     await harness.navigateByUrl('/docs/integration');

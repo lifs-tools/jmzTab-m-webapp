@@ -1,7 +1,7 @@
 import { docsNeighbours, docsOrder, docsTitle } from './docs-tree';
 
 describe('docs tree', () => {
-  it('orders home first, then the chapters (getting started, understanding mzTab-M with its pages, versions, validating, fixing, starting a new file, problems, integration, about)', () => {
+  it('orders home first, then the chapters (getting started, understanding mzTab-M with its pages, versions, validating, fixing, starting a new file, problems, validator messages, integration, about)', () => {
     expect(docsOrder().map((n) => n.path)).toEqual([
       '/docs',
       '/docs/getting-started',
@@ -18,6 +18,7 @@ describe('docs tree', () => {
       '/docs/fixing',
       '/docs/new-file',
       '/docs/problems',
+      '/docs/codes',
       '/docs/integration',
       '/docs/about',
     ]);
@@ -39,7 +40,7 @@ describe('docs tree', () => {
 
   it('puts "For tools and services" before "About this service"', () => {
     const n = docsNeighbours('/docs/integration');
-    expect(n.prev?.path).toBe('/docs/problems');
+    expect(n.prev?.path).toBe('/docs/codes');
     expect(n.next?.path).toBe('/docs/about');
     expect(docsTitle('/docs/integration')).toBe('For tools and services');
   });
@@ -55,6 +56,11 @@ describe('docs tree', () => {
   });
 
   it('titles a docs path', () => expect(docsTitle('/docs/problems')).toBe('Common problems'));
+
+  it('puts "Validator messages" after "Common problems"', () => {
+    expect(docsNeighbours('/docs/codes').prev?.path).toBe('/docs/problems');
+    expect(docsTitle('/docs/codes')).toBe('Validator messages');
+  });
 
   it('has no title outside the tree', () => expect(docsTitle('/docs/nothing')).toBeNull());
 });

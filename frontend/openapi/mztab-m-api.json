@@ -203,6 +203,17 @@
         "x-mztab-example" : "MTD\tcv[1]-label\tMS\nMTD\tcv[1]-full_name\tPSI-MS controlled vocabulary\nMTD\tcv[1]-version\t4.1.11\nMTD\tcv[1]-uri\thttps://raw.githubusercontent.com/HUPO-PSI/psi-ms-CV/master/psi-ms.obo\n",
         "x-mztab-serialize-by-id" : "true"
       },
+      "CodeProblem" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ColumnParameterMapping_2_0" : {
         "description" : "Defines the used unit for a column in the mzTab-M file. The format of the value has to be \\{column name}=\\{Parameter defining the unit}. This field MUST NOT be used to define a unit for quantification columns. The unit used for small molecule quantification values MUST be set in small_molecule-quantification_unit.",
         "properties" : {
@@ -1000,6 +1011,23 @@
           "lineNumber" : {
             "format" : "int64",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "LineCodes" : {
+        "properties" : {
+          "codes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ValidatorCode"
+            },
+            "type" : "array"
+          },
+          "line" : {
+            "type" : "string"
+          },
+          "validator" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -3847,6 +3875,42 @@
         },
         "type" : "object"
       },
+      "ValidatorCode" : {
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "cause" : {
+            "type" : "string"
+          },
+          "code" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fix" : {
+            "type" : "string"
+          },
+          "keyword" : {
+            "type" : "string"
+          },
+          "level" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "problems" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CodeProblem"
+            },
+            "type" : "array"
+          },
+          "typeCode" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "WorkingCopyInfo" : {
         "properties" : {
           "canRedo" : {
@@ -4161,6 +4225,28 @@
         },
         "summary" : "convertPlainMzTabFile",
         "tags" : [ "convert" ]
+      }
+    },
+    "/rest/v2/error-codes" : {
+      "get" : {
+        "operationId" : "listErrorCodes",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LineCodes"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Lists every code the validator of each mzTab-M line reports, with jmzTab-m's message, cause and fix, and the common problems that explain it",
+        "tags" : [ "guidance" ]
       }
     },
     "/rest/v2/examples" : {

@@ -1,0 +1,120 @@
+<div class="page">
+  <p class="lifs-lead">
+    Every message the validator can report, by its code: what the message says, why it is a problem,
+    and how to fix it. Each mzTab-M version has its own validator, so pick the version your file
+    declares.
+  </p>
+  @if (loading()) {
+    <mat-spinner diameter="24" aria-label="Loading the validator messages" />
+  } @else if (failed()) {
+    <p class="lifs-note" role="status">
+      The validator messages could not be loaded. Please try again later.
+    </p>
+  } @else if (current(); as line) {
+    <div class="controls">
+      <span class="lifs-label" aria-hidden="true">mzTab-M version</span>
+      <mat-button-toggle-group
+        aria-label="mzTab-M version"
+        hideSingleSelectionIndicator
+        [value]="line.line"
+        (change)="selectLine($event.value)"
+      >
+        @for (l of lines(); track l.line) {
+          <mat-button-toggle [value]="l.line">{{ l.line }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+      <span class="lifs-note validator"
+        >validated by <span class="lifs-mono">{{ line.validator }}</span></span
+      >
+      <input
+        type="search"
+        class="search"
+        placeholder="Search codes, names and texts"
+        aria-label="Search the validator messages"
+        [value]="search()"
+        (input)="onSearch($event)"
+      />
+    </div>
+    <p class="lifs-note">
+      In the texts, <var>value 1</var>, <var>value 2</var>, … stand for what the message names in
+      your file, such as a line, a column or a value.
+    </p>
+
+    @for (g of groups(); track g.level) {
+      <section class="level" [attr.aria-labelledby]="'level-' + g.level">
+        <h2 [id]="'level-' + g.level">{{ g.title }} ({{ g.codes.length }})</h2>
+        @for (s of g.codes; track s.code.typeCode) {
+          <article class="code lifs-card" [id]="s.code.typeCode">
+            <h3>
+              <span class="lifs-lvl" [class]="g.css">{{ s.code.typeCode }}</span>
+              <span class="keyword lifs-mono">{{ s.code.keyword }}</span>
+              <span class="lifs-badge lifs-badge--plain">{{ s.code.category }}</span>
+            </h3>
+            <p class="message">
+              @for (p of s.message; track $index) {
+                @if (isPlaceholder(p)) {
+                  <var>value {{ p.placeholder }}</var>
+                } @else {
+                  <span>{{ textOf(p) }}</span>
+                }
+              }
+            </p>
+            <h4>Why</h4>
+            <p>{{ s.code.cause }}</p>
+            <h4>How to fix it</h4>
+            <p class="fix">
+              @for (p of s.fix; track $index) {
+                @if (isPlaceholder(p)) {
+                  <var>value {{ p.placeholder }}</var>
+                } @else {
+                  <span>{{ textOf(p) }}</span>
+                }
+              }
+            </p>
+            @if (s.code.problems?.length) {
+              <h4>Common problems</h4>
+              <ul class="problems">
+                @for (problem of s.code.problems; track problem.id) {
+                  <li>
+                    <a class="problem" routerLink="/docs/problems" [fragment]="problem.id">{{
+                      problem.title
+                    }}</a>
+                  </li>
+                }
+              </ul>
+            }
+            @if (s.other; as other) {
+              <p class="other-line lifs-note">
+                @switch (other.kind) {
+                  @case ('meaning') {
+                    In mzTab-M {{ other.line }}, code {{ s.code.code }} is
+                    <a
+                      routerLink="/docs/codes"
+                      [queryParams]="{ line: other.line }"
+                      [fragment]="other.code?.typeCode"
+                      >{{ other.code?.keyword }} ({{ other.code?.typeCode }})</a
+                    >, a different message.
+                  }
+                  @case ('level') {
+                    In mzTab-M {{ other.line }}, this is
+                    <a
+                      routerLink="/docs/codes"
+                      [queryParams]="{ line: other.line }"
+                      [fragment]="other.code?.typeCode"
+                      >{{ other.code?.typeCode }}</a>.
+                  }
+                  @case ('missing') {
+                    The mzTab-M {{ other.line }} validator does not report code {{ s.code.code }}.
+                  }
+                }
+              </p>
+            }
+          </article>
+        }
+      </section>
+    }
+    @if (empty()) {
+      <p class="lifs-note" role="status">No code matches “{{ search() }}”.</p>
+    }
+  }
+</div>

@@ -38,8 +38,10 @@ import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorTypeMap;
 
 /**
  * Guards the webapp's committed list of this engine line's error codes, which
- * the webapp serves without a jmzTab-m dependency. Fails when the list differs
- * from jmzTab-m's; with {@code -Derrorcodes.update=true} it rewrites the file.
+ * the webapp serves without a jmzTab-m dependency: each code's level, keyword,
+ * category and jmzTab-m's message, cause and fix texts, which the documentation's
+ * list of validator messages shows. Fails when the list differs from
+ * jmzTab-m's; with {@code -Derrorcodes.update=true} it rewrites the file.
  */
 class ErrorCodeListTest {
 
@@ -63,6 +65,11 @@ class ErrorCodeListTest {
             entry.put("code", code);
             entry.put("level", type.getLevel().name());
             entry.put("keyword", keywords.get(code));
+            entry.put("category", type.getCategory().name());
+            // jmzTab-m's texts; {0}, {1}, ... stand for the values a message names
+            entry.put("message", type.getOriginal());
+            entry.put("cause", type.getCause());
+            entry.put("fix", type.getFix());
         });
         String expected = MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(list)
             .replace("\r\n", "\n") + "\n";

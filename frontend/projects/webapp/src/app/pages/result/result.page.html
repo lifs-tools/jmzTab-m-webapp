@@ -79,6 +79,7 @@
                 [messages]="messages()"
                 [profileLabel]="profileLabel()"
                 [guidance]="rec.guidance ?? null"
+                [mzTabLine]="recordLine()"
                 [selected]="focus()?.group?.key ?? null"
                 (show)="onShow($event)"
               />
