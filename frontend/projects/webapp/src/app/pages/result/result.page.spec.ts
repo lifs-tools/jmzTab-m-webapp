@@ -194,7 +194,6 @@ describe('ResultPage', () => {
 
   it.each([
     ['PASSED', 'Validation passed', 'ok'],
-    ['PASSED_WITH_NOTES', 'Validation passed with notes', 'warn'],
     ['FAILED', 'Validation failed', 'error'],
     ['NOT_PARSED', 'The file could not be read', 'error'],
   ] as const)('maps outcome %s to its banner title', async (outcome, title, tone) => {
@@ -206,6 +205,22 @@ describe('ResultPage', () => {
     expect(banner.textContent).toContain('3 ERRORS');
     expect(banner.textContent).toContain('1 WARNING');
     if (outcome === 'NOT_PARSED') expect(banner.textContent).toContain('Bad header');
+  });
+
+  it.each([
+    [{ INFO: 40 }, 'info', '40 INFO'],
+    [{ WARN: 1, INFO: 40 }, 'warn', '1 WARNING'],
+    [{ WARN: 2 }, 'warn', '2 WARNINGS'],
+    [{ ERROR: 1, WARN: 1, INFO: 40 }, 'error', '1 ERROR'],
+    [undefined, 'warn', undefined],
+  ] as const)('colours "passed with notes" by its most severe message: %o is %s', async (counts, tone, chip) => {
+    const { fixture, el } = await render();
+    await flushRecord(fixture, { ...BASE, outcome: 'PASSED_WITH_NOTES', counts });
+    const banner = el.querySelector('app-result-banner .lifs-callout')!;
+    expect(banner.textContent).toContain('Validation passed with notes');
+    expect(banner.classList).toContain(`lifs-callout--${tone}`);
+    expect(banner.getAttribute('role')).toBe(tone === 'error' ? 'alert' : 'status');
+    if (chip) expect(banner.textContent).toContain(chip);
   });
 
   it('shows header eyebrow, badges and report links', async () => {

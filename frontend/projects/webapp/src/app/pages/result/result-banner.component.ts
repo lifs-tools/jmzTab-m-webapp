@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 
 import { ValidationRecord } from '../../api/models/validation-record';
 
-type Tone = 'ok' | 'warn' | 'error';
+type Tone = 'ok' | 'info' | 'warn' | 'error';
 
 const TITLES: Record<NonNullable<ValidationRecord['outcome']>, { title: string; tone: Tone }> = {
   PASSED: { title: 'Validation passed', tone: 'ok' },
@@ -10,6 +10,18 @@ const TITLES: Record<NonNullable<ValidationRecord['outcome']>, { title: string; 
   FAILED: { title: 'Validation failed', tone: 'error' },
   NOT_PARSED: { title: 'The file could not be read', tone: 'error' },
 };
+
+/**
+ * The colour of "passed with notes" is that of its most severe message: error, warning or info. Without counts
+ * it stays a warning.
+ */
+function notesTone(counts: ValidationRecord['counts']): Tone {
+  if (!counts) return 'warn';
+  if ((counts['ERROR'] ?? 0) > 0) return 'error';
+  if ((counts['WARN'] ?? 0) > 0) return 'warn';
+  if ((counts['INFO'] ?? 0) > 0) return 'info';
+  return 'warn';
+}
 
 /** Outcome banner: status colour, title, optional failure reason and per-level counts. */
 @Component({
@@ -23,6 +35,7 @@ export class ResultBannerComponent {
 
   protected readonly view = computed(() => {
     const r = this.record();
+    if (r.outcome === 'PASSED_WITH_NOTES') return { ...TITLES[r.outcome], tone: notesTone(r.counts) };
     if (r.outcome) return TITLES[r.outcome];
     return { title: 'Validation could not be completed', tone: 'error' as Tone };
   });
