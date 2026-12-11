@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { QUICK_FIX_PREVIEW_LABEL, quickFixAllLabel } from '../../core/quick-fix-labels';
 import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 
 import { Guidance } from '../../api/models/guidance';
 import { ValidationMessage } from '../../api/models/validation-message';
@@ -59,7 +60,7 @@ export function cellsOf(
  */
 @Component({
   selector: 'app-guidance-panel',
-  imports: [MatButtonModule],
+  imports: [MatButtonModule, RouterLink],
   templateUrl: './guidance-panel.component.html',
   styleUrl: './guidance-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,6 +76,16 @@ export class GuidancePanelComponent {
   readonly headers = input<ReadonlyMap<string, readonly string[]> | null>(null);
   /** Preview the quick fix for the group's first message, or for all of them. */
   readonly fix = output<{ fixId: string; all: boolean }>();
+  /** The mzTab-M line of the file, e.g. 2.0, whose list of validator messages the code links to; null if unknown. */
+  readonly mzTabLine = input<string | null>(null);
+
+  /** The code's entry in the documentation's list of validator messages, if the guidance names a validator code. */
+  protected readonly codeLink = computed(() => {
+    const typeCode = this.guidance().typeCode ?? '';
+    if (!/^(Error|Warn|Info)-\d+$/.test(typeCode)) return null;
+    const line = this.mzTabLine();
+    return { typeCode, queryParams: line ? { line } : {} };
+  });
 
   private readonly affected = computed(() =>
     (this.guidance().messages ?? [])

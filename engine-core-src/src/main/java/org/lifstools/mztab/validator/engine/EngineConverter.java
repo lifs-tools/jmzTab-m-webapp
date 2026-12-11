@@ -109,21 +109,23 @@ public class EngineConverter {
      * @return the model, or the errors that prevent reading it
      */
     public Conversion<MzTab> read(Path file) throws IOException {
-        return read(file, NO_CHECK);
+        return read(file, version -> {
+        });
     }
 
     /**
      * Parses a tab separated mzTab-M file into its model.
      *
      * @param file the file, UTF-8
-     * @param check runs on the parsed model, if there is one, before anything
-     * of it is returned; it refuses the model by throwing
+     * @param versionCheck runs on the mzTab-version jmzTab-m read from the
+     * file ({@link EngineValidator.Outcome#mzTabVersion()}), if there is one,
+     * before anything of the file is returned; it refuses the file by throwing
      * @return the model, or the errors that prevent reading it
      */
-    public Conversion<MzTab> read(Path file, Consumer<MzTab> check) throws IOException {
+    public Conversion<MzTab> read(Path file, Consumer<String> versionCheck) throws IOException {
         EngineValidator.Outcome outcome = validator.validate(file, ValidationLevel.ERROR, MAX_ERRORS, null);
-        if (outcome.mzTab() != null) {
-            check.accept(outcome.mzTab());
+        if (outcome.mzTabVersion() != null) {
+            versionCheck.accept(outcome.mzTabVersion());
         }
         List<ValidationMessage> errors = errors(outcome.messages());
         return new Conversion<>(errors.isEmpty() ? outcome.mzTab() : null, errors);

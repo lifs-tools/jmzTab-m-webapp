@@ -250,7 +250,10 @@ class WorkingCopyServiceTest {
 
             assertEquals("example.json", info.fileName());
             assertTrue(info.lineCount() > 10);
-            Line first = reader.lines(id, 1, 1).get(0);
+            // jmzTab-m writes the comments of the file at the top (jmzTab-m #238), then the metadata
+            List<Line> lines = reader.lines(id, 1, (int) info.lineCount());
+            assertTrue(lines.get(0).text().startsWith("COM\t"), lines.get(0).text());
+            Line first = lines.stream().filter(l -> !l.text().startsWith("COM\t")).findFirst().orElseThrow();
             assertTrue(first.text().startsWith("MTD\tmzTab-version"), first.text());
             ByteArrayOutputStream original = new ByteArrayOutputStream();
             copies.writeOriginal(id, original);

@@ -522,7 +522,7 @@
   "paths" : {
     "/engine/v1/conversions/json-to-tsv" : {
       "post" : {
-        "description" : "Converts an mzTab-M file in JSON representation to tab separated mzTab-M. Comments are not written. Unless validate is false, the written file is parsed again, and its errors are reported with 422; their line numbers refer to the written file.",
+        "description" : "Converts an mzTab-M file in JSON representation to tab separated mzTab-M. Comments are written as COM lines at the top of the file, since the model does not record where they were. Unless validate is false, the written file is parsed again, and its errors are reported with 422; their line numbers refer to the written file.",
         "operationId" : "jsonToTsv",
         "parameters" : [ {
           "description" : "Whether to parse the written file again and report its errors.",

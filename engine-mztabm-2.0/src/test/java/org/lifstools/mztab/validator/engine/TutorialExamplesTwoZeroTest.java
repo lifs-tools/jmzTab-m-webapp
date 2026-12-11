@@ -52,6 +52,24 @@ class TutorialExamplesTwoZeroTest {
                 || m.getMessageType() == ValidationMessage.MessageType.WARN);
     }
 
+    /**
+     * The HUPO-PSI 2.0 release examples the server bundles with named assays (examples.properties): their originals
+     * have no assay names, Error-2088, and cannot be read. The copies parse without errors; the warnings of the
+     * originals, e.g. trailing empty cells, stay.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"gcxgc-ms-example.mztab", "StandardMix_negative_exportPositionLevel.mzTab",
+        "StandardMix_positive_exportPositionLevel.mzTab", "StandardMix_negative_exportSpeciesLevel.mzTab",
+        "StandardMix_positive_exportSpeciesLevel.mzTab", "MouseLiver_negative.mzTab"})
+    void bundledReleaseExamplesParseWithoutErrors(String name) throws IOException {
+        EngineValidator.Outcome outcome = validate(name);
+
+        List<String> messages = text(outcome);
+        assertThat(outcome.mzTab()).as("parsed; messages: %s", messages).isNotNull();
+        assertThat(outcome.messages()).as("messages: %s", messages)
+            .noneMatch(m -> m.getMessageType() == ValidationMessage.MessageType.ERROR);
+    }
+
     /** The last step of the 2.0 tour says that, at level Info, the file gets Info-2052: it declares no profile. */
     @Test
     void reportsTheMissingProfileAsTheTourSays() throws IOException {

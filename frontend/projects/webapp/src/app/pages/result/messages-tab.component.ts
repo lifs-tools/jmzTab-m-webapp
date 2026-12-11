@@ -103,6 +103,8 @@ export class MessagesTabComponent {
   readonly headers = input<ReadonlyMap<string, readonly string[]> | null>(null);
   /** The editor shows every line: a message without a document target gets a chip for its line. */
   readonly lineChips = input(false);
+  /** The mzTab-M line of the file, e.g. 2.0, for the guidance's links to the list of validator messages. */
+  readonly mzTabLine = input<string | null>(null);
   readonly fix = output<FixRequest>();
   /** The message of each group (by key) the user showed last: the one a single quick fix is for. */
   private readonly actedOn = new Map<string, ValidationMessage>();

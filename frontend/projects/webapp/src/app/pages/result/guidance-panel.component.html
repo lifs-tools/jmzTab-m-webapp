@@ -86,4 +86,11 @@
   @if (rule(); as r) {
     <p class="rule lifs-note">Rule <code>{{ r.id }}</code>: {{ r.requirement }}</p>
   }
+  @if (codeLink(); as link) {
+    <p class="lifs-note">
+      <a class="code-link" routerLink="/docs/codes" [queryParams]="link.queryParams" [fragment]="link.typeCode"
+        >{{ link.typeCode }} in the list of validator messages</a
+      >
+    </p>
+  }
 </section>
