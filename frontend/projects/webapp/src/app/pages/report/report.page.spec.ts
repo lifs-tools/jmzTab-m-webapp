@@ -33,17 +33,9 @@ describe('ReportPage', () => {
   let http: HttpTestingController;
   let location: Location;
   let replaceState: MockInstance<Location['replaceState']>;
-  let create: ReturnType<typeof vi.fn>;
-  let revoke: ReturnType<typeof vi.fn>;
-  const originalCreate = URL.createObjectURL;
-  const originalRevoke = URL.revokeObjectURL;
 
   function setup(fragment: string | null = '/smf/1'): void {
     params = new BehaviorSubject(convertToParamMap({ id: 'abc' }));
-    create = vi.fn(() => 'blob:x');
-    revoke = vi.fn();
-    URL.createObjectURL = create as unknown as typeof URL.createObjectURL;
-    URL.revokeObjectURL = revoke as unknown as typeof URL.revokeObjectURL;
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -69,8 +61,6 @@ describe('ReportPage', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    URL.createObjectURL = originalCreate;
-    URL.revokeObjectURL = originalRevoke;
   });
 
   const el = () => fixture.nativeElement as HTMLElement;
@@ -94,10 +84,11 @@ describe('ReportPage', () => {
     );
   }
 
-  it('setsTheFrameToTheBlobAndFragment', async () => {
+  it('setsTheFrameToTheServerUrlOfTheReportAndTheFragment', async () => {
     await loadReport();
     const f = frame()!;
-    expect(f.getAttribute('src')).toBe('blob:x#/smf/1');
+    // not a blob URL: a sandboxed document there cannot change its fragment in WebKit and Firefox
+    expect(f.getAttribute('src')).toBe(REPORT + '&disposition=inline#/smf/1');
     expect(f.getAttribute('sandbox')).toBe('allow-scripts allow-downloads allow-popups allow-popups-to-escape-sandbox');
     expect(f.getAttribute('title')).toBe('HTML report of my.mztab');
   });
@@ -140,7 +131,7 @@ describe('ReportPage', () => {
     TestBed.resetTestingModule();
     setup(f);
     await loadReport();
-    expect(frame()!.getAttribute('src')).toBe('blob:x');
+    expect(frame()!.getAttribute('src')).toBe(REPORT + '&disposition=inline');
     expect(el().querySelector('[data-testid=open-report]')!.getAttribute('href')).toBe(REPORT + '&disposition=inline');
   });
 
@@ -150,7 +141,7 @@ describe('ReportPage', () => {
     fixture.destroy();
     expect(record.cancelled).toBe(true);
     expect(report.cancelled).toBe(true);
-    expect(create).not.toHaveBeenCalled();
+    expect(frame()).toBeNull();
   });
 
   it('followsTheRouteId', async () => {
@@ -158,7 +149,6 @@ describe('ReportPage', () => {
     frame()!.dispatchEvent(new Event('load'));
     params.next(convertToParamMap({ id: 'def' }));
     fixture.detectChanges();
-    expect(revoke).toHaveBeenCalledWith('blob:x');
     expect(frame()).toBeNull();
     expect(el().textContent).toContain('Building the report');
     http.expectOne((r) => r.url.endsWith('/validations/def')).flush({ id: 'def', fileName: 'other.mztab' });
@@ -166,7 +156,8 @@ describe('ReportPage', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(frame()!.getAttribute('src')).toBe('blob:x'); // the fragment applied to the first load only
+    // the fragment applied to the first load only
+    expect(frame()!.getAttribute('src')).toBe('rest/v2/validations/def/report?format=html&disposition=inline');
     expect(frame()!.getAttribute('title')).toBe('HTML report of other.mztab');
     expect(el().querySelector('[data-testid=download-report]')!.getAttribute('href')).toBe(
       'rest/v2/validations/def/report?format=html',
@@ -208,7 +199,6 @@ describe('ReportPage', () => {
     expect(removed).toBeDefined();
     const added = addSpy.mock.calls.find((c: unknown[]) => c[0] === 'message');
     expect(removed![1]).toBe(added![1]);
-    expect(revoke).toHaveBeenCalledWith('blob:x');
     post('#/sme/3', source);
     expect(replaceState).not.toHaveBeenCalled();
   });

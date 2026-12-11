@@ -131,7 +131,7 @@ test('a file without version shows the default-version badge', async ({ page, re
   await request.delete(`rest/v2/validations/${id}`);
 });
 
-test('the HTML report of a 2.1 file opens in a frame and follows its navigation', async ({ page, request }) => {
+test('the HTML report of a 2.1 file opens in a frame and follows its navigation @report', async ({ page, request }) => {
   await page.goto('');
   await chooseFile(page, MZTAB_21);
   await chooseNoProfile(page);
@@ -141,6 +141,14 @@ test('the HTML report of a 2.1 file opens in a frame and follows its navigation'
   await expect(page).toHaveURL(new RegExp(`/mztabvalidator/result/${id}/report$`));
   const report = page.frameLocator('iframe');
   await expect(report.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+
+  // a link of the overview navigates in the frame, and the page URL follows (WebKit and Firefox did not let a
+  // report at a blob URL change its own fragment, so such links did nothing there)
+  const link = report.locator('a[href^="#/mtd/"]').first();
+  const target = (await link.getAttribute('href'))!;
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`/report${target.replaceAll('/', '\\/')}$`));
+  await expect(report.getByRole('tab', { name: 'Metadata' })).toHaveAttribute('aria-selected', 'true');
 
   // a row of the features table opens its detail; the report's route follows into the page URL
   const features = report.getByRole('tab', { name: /^Features/ });
@@ -180,7 +188,7 @@ test('the HTML report of a 2.1 file opens in a frame and follows its navigation'
   await request.delete(`rest/v2/validations/${id}`);
 });
 
-test('the HTML report of a 2.0 file opens in a frame', async ({ page, request }) => {
+test('the HTML report of a 2.0 file opens in a frame @report', async ({ page, request }) => {
   await page.goto('');
   await chooseFile(page, MZTAB_20);
   await chooseNoProfile(page);

@@ -16,6 +16,7 @@
 package org.lifstools.mztab.validator.webapp.session;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -27,8 +28,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
@@ -93,12 +101,8 @@ class HtmlReportServiceTest {
     @Test
     void aFileWithoutVersionRoutesToTheDefaultLine() throws Exception {
         engine20.enqueue(new MockResponse().setBody("<html>20</html>"));
-        Path report = service.build(record("MTD\tmzTab-ID\tx\n"));
-        try {
-            assertEquals("<html>20</html>", Files.readString(report));
-        } finally {
-            Files.deleteIfExists(report);
-        }
+        Path report = service.report(record("MTD\tmzTab-ID\tx\n")).orElseThrow();
+        assertEquals("<html>20</html>", Files.readString(report));
         RecordedRequest request = engine20.takeRequest();
         assertTrue(request.getPath().startsWith("/engine/v1/reports/html?fileName=f.mztab"), request.getPath());
         assertEquals(0, engine21.getRequestCount());
@@ -107,8 +111,7 @@ class HtmlReportServiceTest {
     @Test
     void aDeclaredVersionRoutesToItsLine() throws Exception {
         engine21.enqueue(new MockResponse().setBody("<html>21</html>"));
-        Path report = service.build(record("MTD\tmzTab-version\t2.1.0-M\n"));
-        Files.deleteIfExists(report);
+        service.report(record("MTD\tmzTab-version\t2.1.0-M\n")).orElseThrow();
         assertEquals(1, engine21.getRequestCount());
         assertEquals(0, engine20.getRequestCount());
     }
@@ -116,7 +119,7 @@ class HtmlReportServiceTest {
     @Test
     void anUnroutedVersionIsUnavailable() throws Exception {
         HtmlReportUnavailableException e = assertThrows(HtmlReportUnavailableException.class,
-            () -> service.build(record("MTD\tmzTab-version\t1.0.0\n")));
+            () -> service.report(record("MTD\tmzTab-version\t1.0.0\n")));
         assertEquals("1.0.0", e.line());
         assertEquals(0, engine20.getRequestCount());
     }
@@ -126,7 +129,7 @@ class HtmlReportServiceTest {
         engine20.enqueue(new MockResponse().setResponseCode(501).setHeader("Content-Type", "application/json")
             .setBody("{\"code\":\"html_report_unavailable\",\"message\":\"no\"}"));
         HtmlReportUnavailableException e = assertThrows(HtmlReportUnavailableException.class,
-            () -> service.build(record("MTD\tmzTab-version\t2.0.0-M\n")));
+            () -> service.report(record("MTD\tmzTab-version\t2.0.0-M\n")));
         assertEquals("2.0", e.line());
     }
 
@@ -145,7 +148,7 @@ class HtmlReportServiceTest {
         ValidationRecord record = record("MTD\tmzTab-ID\tx\n");
         java.util.Set<String> before = spooled();
         assertThrows(org.lifstools.mztab.validator.webapp.engine.EngineUnavailableException.class,
-            () -> service.build(record));
+            () -> service.report(record));
         assertTrue(before.containsAll(spooled()), "files left behind: " + spooled());
     }
 
@@ -158,16 +161,77 @@ class HtmlReportServiceTest {
         assertEquals(1, engine20.getRequestCount());
         java.util.Set<String> before = spooled();
         HtmlReportUnavailableException e = assertThrows(HtmlReportUnavailableException.class,
-            () -> service.build(record("MTD\tmzTab-version\t2.0.0-M\n")));
+            () -> service.report(record("MTD\tmzTab-version\t2.0.0-M\n")));
         assertEquals("2.0", e.line());
         assertEquals(1, engine20.getRequestCount(), "only the info request, no upload");
         assertTrue(before.containsAll(spooled()));
     }
 
     @Test
+    void theReportIsStoredWithTheValidationAndServedFromThereAfterwards() throws Exception {
+        engine20.enqueue(new MockResponse().setBody("<html>20</html>"));
+        ValidationRecord record = record("MTD\tmzTab-ID\tx\n");
+        java.util.Set<String> before = spooled();
+        Path first = service.report(record).orElseThrow();
+        assertEquals(storage.existingFile(record.id(), SLOT.REPORT, HtmlReportService.REPORT), Optional.of(first));
+        Path second = service.report(record).orElseThrow();
+        assertEquals(first, second);
+        assertEquals("<html>20</html>", Files.readString(second));
+        assertEquals(1, engine20.getRequestCount(), "built once");
+        assertTrue(before.containsAll(spooled()), "no temporary file is left: " + spooled());
+    }
+
+    @Test
+    void concurrentRequestsShareOneBuild() throws Exception {
+        engine20.enqueue(new MockResponse().setBody("<html>20</html>").setBodyDelay(400, TimeUnit.MILLISECONDS));
+        engine20.enqueue(new MockResponse().setBody("<html>second build</html>"));
+        ValidationRecord record = record("MTD\tmzTab-ID\tx\n");
+        ExecutorService pool = Executors.newFixedThreadPool(3);
+        try {
+            List<Future<Optional<Path>>> requests = new ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                requests.add(pool.submit(() -> service.report(record)));
+            }
+            for (Future<Optional<Path>> request : requests) {
+                assertEquals("<html>20</html>", Files.readString(request.get(10, TimeUnit.SECONDS).orElseThrow()));
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        assertEquals(1, engine20.getRequestCount());
+    }
+
+    @Test
+    void aFailedBuildStoresNothingAndTheNextRequestTriesAgain() throws Exception {
+        engine20.enqueue(new MockResponse().setResponseCode(500).setHeader("Content-Type", "application/json")
+            .setBody("{\"code\":\"internal\",\"message\":\"x\"}"));
+        engine20.enqueue(new MockResponse().setBody("<html>20</html>"));
+        ValidationRecord record = record("MTD\tmzTab-ID\tx\n");
+        assertThrows(org.lifstools.mztab.validator.webapp.engine.EngineUnavailableException.class,
+            () -> service.report(record));
+        assertEquals(Optional.empty(), storage.existingFile(record.id(), SLOT.REPORT, HtmlReportService.REPORT));
+        assertEquals("<html>20</html>", Files.readString(service.report(record).orElseThrow()));
+        assertEquals(2, engine20.getRequestCount());
+    }
+
+    @Test
+    void aValidationDeletedDuringTheBuildLeavesNothingBehind() throws Exception {
+        ValidationRecord record = record("MTD\tmzTab-ID\tx\n");
+        engine20.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                storage.deleteAll(record.id());
+                return new MockResponse().setBody("<html>20</html>");
+            }
+        });
+        assertEquals(Optional.empty(), service.report(record));
+        assertFalse(storage.sessions().anyMatch(record.id()::equals), "the deleted validation stays deleted");
+    }
+
+    @Test
     void anEngineWithUnknownInfoIsStillTried() throws Exception {
         engine20.enqueue(new MockResponse().setBody("<html>20</html>"));
-        Files.deleteIfExists(service.build(record("MTD\tmzTab-version\t2.0.0-M\n")));
+        service.report(record("MTD\tmzTab-version\t2.0.0-M\n")).orElseThrow();
         assertEquals(1, engine20.getRequestCount());
     }
 }

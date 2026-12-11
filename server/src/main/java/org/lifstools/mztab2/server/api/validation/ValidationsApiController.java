@@ -27,7 +27,6 @@ import java.io.InputStream;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -88,11 +87,14 @@ public class ValidationsApiController {
     private final UploadLines uploads;
     private final boolean customMappingsEnabled;
 
-    /** The report is a document with its own scripts: open in a new tab it runs sandboxed and cut off from the network. */
+    /**
+     * The report is a document with its own scripts: open in a new tab or in the result page's frame it runs
+     * sandboxed and cut off from the network. Only the validator's own pages may frame it.
+     */
     private static final String NEW_TAB_CSP = "sandbox allow-scripts allow-downloads allow-popups "
         + "allow-popups-to-escape-sandbox; default-src 'none'; script-src 'unsafe-inline'; "
         + "style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; "
-        + "form-action 'none'";
+        + "form-action 'none'; frame-ancestors 'self'";
 
     /** Guidance of ended validations, which do not change any more; not persisted. */
     private static final int GUIDANCE_CACHE_SIZE = 256;
@@ -261,31 +263,27 @@ public class ValidationsApiController {
         }
         Path report;
         try {
-            report = htmlReports.build(record);
+            report = htmlReports.report(record).orElseThrow(UnknownValidationException::new);
         } catch (HtmlReportUnavailableException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                 "The HTML report is not available for mzTab-M " + e.line() + " on this server.");
         }
-        try {
-            long size = Files.size(report);
-            ResponseEntity.BodyBuilder response = ResponseEntity.ok()
-                .contentType(new MediaType("text", "html", StandardCharsets.UTF_8)).contentLength(size)
-                .header("X-Content-Type-Options", "nosniff").header(HttpHeaders.CACHE_CONTROL, "no-store");
-            // both dispositions: a downloaded file that is opened from the server's origin must not run unsandboxed
-            response.header("Content-Security-Policy", NEW_TAB_CSP);
-            if (inline) {
-                response.header(HttpHeaders.CONTENT_DISPOSITION, "inline");
-            } else {
-                response.header(HttpHeaders.CONTENT_DISPOSITION,
-                    attachment(record.fileName() + "-report.html").toString());
-            }
-            // not a Resource of another kind: those would be served with Accept-Ranges and 206 for a Range header
-            return response.body(new InputStreamResource(
-                () -> Files.newInputStream(report, StandardOpenOption.DELETE_ON_CLOSE)));
-        } catch (IOException | RuntimeException e) {
-            Files.deleteIfExists(report);
-            throw e;
+        long size = Files.size(report);
+        ResponseEntity.BodyBuilder response = ResponseEntity.ok()
+            .contentType(new MediaType("text", "html", StandardCharsets.UTF_8)).contentLength(size)
+            .header("X-Content-Type-Options", "nosniff").header(HttpHeaders.CACHE_CONTROL, "no-store");
+        // both dispositions: a downloaded file that is opened from the server's origin must not run unsandboxed
+        response.header("Content-Security-Policy", NEW_TAB_CSP);
+        // X-Frame-Options SAMEORIGIN for this URL: WebSecurityConfig.REPORT
+        if (inline) {
+            response.header(HttpHeaders.CONTENT_DISPOSITION, "inline");
+        } else {
+            response.header(HttpHeaders.CONTENT_DISPOSITION,
+                attachment(record.fileName() + "-report.html").toString());
         }
+        // the stored report stays; not a Resource of another kind: those would be served with Accept-Ranges and
+        // 206 for a Range header
+        return response.body(new InputStreamResource(() -> Files.newInputStream(report)));
     }
 
     @Operation(operationId = "listMetadataGroups", summary = "Lists the metadata groups of a validated file")
