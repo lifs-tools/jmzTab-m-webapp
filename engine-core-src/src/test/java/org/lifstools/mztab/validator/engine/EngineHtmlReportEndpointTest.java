@@ -16,7 +16,6 @@
 package org.lifstools.mztab.validator.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
@@ -30,7 +29,6 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -50,12 +48,13 @@ class EngineHtmlReportEndpointTest extends EngineContextTest {
     private static final String REPORT = "/engine/v1/reports/html";
     private static final String MESSAGES = "[{\"code\":\"x\",\"category\":\"logical\",\"message_type\":\"warn\","
         + "\"message\":\"Marker 4711\",\"line_number\":3}]";
-    /** Has a version line of the 2.1 line but no model: jmzTab-m cannot build one from a broken metadata line. */
-    private static final String NO_MODEL = "MTD\tmzTab-version\t2.1.0-M\nMTD\tbroken\n";
+    /** Has the version line of this engine but no model: jmzTab-m cannot build one from a broken metadata line. */
+    private byte[] noModel() {
+        return ("MTD\tmzTab-version\t" + mzTabVersions[0].strip() + "\nMTD\tbroken\n").getBytes(StandardCharsets.UTF_8);
+    }
 
     @Test
     void writesTheReportWithTheGivenMessages() throws Exception {
-        assumeTrue(servesTwoOne());
         String html = report(ofThisLine(Fixtures.LIPIDOMICS));
         assertThat(html).contains("id=\"mztab-data\"", "Marker 4711", "lipidomics.mztab", "font-src data:",
             "data:font/woff2;base64,");
@@ -63,8 +62,7 @@ class EngineHtmlReportEndpointTest extends EngineContextTest {
 
     @Test
     void aFileWithoutModelGivesAMessagesOnlyReport() throws Exception {
-        assumeTrue(servesTwoOne());
-        String html = report(NO_MODEL.getBytes(StandardCharsets.UTF_8));
+        String html = report(noModel());
         assertThat(html).contains("Marker 4711");
         assertThat(embeddedData(html)).contains("\"mztab\":null");
     }
@@ -72,17 +70,27 @@ class EngineHtmlReportEndpointTest extends EngineContextTest {
     /** The declared-version rule: JSON without a version declares none, so the engine does not refuse it. */
     @Test
     void aJsonUploadThatIsNoMzTabAndDeclaresNoVersionGivesAMessagesOnlyReport() throws Exception {
-        assumeTrue(servesTwoOne());
         String html = report("{\"nope\":true}".getBytes(StandardCharsets.UTF_8));
         assertThat(embeddedData(html)).contains("\"mztab\":null");
     }
 
-    @Test
-    void theReportIsNotImplementedWithoutTheReportModule() throws Exception {
-        assumeTrue(!servesTwoOne());
-        mvc.perform(request(ofThisLine(Fixtures.LIPIDOMICS)))
-            .andExpect(status().isNotImplemented())
-            .andExpect(jsonPath("$.code").value("html_report_unavailable"));
+    /** An engine without the report module (engine.html-sources=no-html): every engine has it today. */
+    @Nested
+    class WithoutTheReportModule {
+
+        @MockitoBean
+        HtmlReports htmlReports;
+
+        @Autowired
+        MockMvc mvc;
+
+        @Test
+        void theReportIsNotImplemented() throws Exception {
+            when(htmlReports.available()).thenReturn(false);
+            mvc.perform(request(ofThisLine(Fixtures.LIPIDOMICS)))
+                .andExpect(status().isNotImplemented())
+                .andExpect(jsonPath("$.code").value("html_report_unavailable"));
+        }
     }
 
     @Nested
@@ -94,7 +102,6 @@ class EngineHtmlReportEndpointTest extends EngineContextTest {
 
         @Test
         void aTooLargeFileIs413() throws Exception {
-            assumeTrue(servesTwoOne());
             mvc.perform(request(ofThisLine(Fixtures.LIPIDOMICS)))
                 .andExpect(status().isPayloadTooLarge())
                 .andExpect(jsonPath("$.code").value("file_too_large"));
@@ -158,9 +165,5 @@ class EngineHtmlReportEndpointTest extends EngineContextTest {
         int open = html.indexOf("id=\"mztab-data\"");
         int start = html.indexOf('>', open) + 1;
         return html.substring(start, html.indexOf("</script>", start));
-    }
-
-    private boolean servesTwoOne() {
-        return Arrays.stream(mzTabVersions).map(String::strip).anyMatch(v -> v.startsWith("2.1."));
     }
 }

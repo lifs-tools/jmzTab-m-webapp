@@ -69,9 +69,6 @@ class EngineControllerTest extends EngineContextTest {
     @Autowired
     JobLimiter limiter;
 
-    @org.springframework.beans.factory.annotation.Value("${engine.line}")
-    String engineLine;
-
     @TempDir
     Path dir;
 
@@ -96,9 +93,10 @@ class EngineControllerTest extends EngineContextTest {
 
     @Test
     void infoTellsWhetherTheEngineWritesHtmlReports() throws Exception {
+        // every engine has the report module (engine.html-sources=html): 2.0 since jmzTab-m 1.0.9
         mvc.perform(get("/engine/v1/info"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.htmlReport").value("2.1".equals(engineLine)));
+            .andExpect(jsonPath("$.htmlReport").value(true));
     }
 
     @Test

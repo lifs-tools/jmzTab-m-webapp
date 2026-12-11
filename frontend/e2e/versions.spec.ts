@@ -18,6 +18,7 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
 import {
+  MZTAB_20,
   MZTAB_21,
   NO_VERSION,
   awaitEnd,
@@ -175,6 +176,26 @@ test('the HTML report of a 2.1 file opens in a frame and follows its navigation'
   await external.click();
   const popup = await popupOpened;
   await popup.close();
+
+  await request.delete(`rest/v2/validations/${id}`);
+});
+
+test('the HTML report of a 2.0 file opens in a frame', async ({ page, request }) => {
+  await page.goto('');
+  await chooseFile(page, MZTAB_20);
+  await chooseNoProfile(page);
+  const id = await submitAndAwaitResult(page);
+
+  await page.getByTestId('view-html-report').click();
+  await expect(page).toHaveURL(new RegExp(`/mztabvalidator/result/${id}/report$`));
+  const report = page.frameLocator('iframe');
+  await expect(report.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+  await expect(report.getByRole('tab', { name: /^Features/ })).toBeVisible();
+
+  const response = await request.get(`rest/v2/validations/${id}/report?format=html`);
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toMatch(/^text\/html/);
+  expect(await response.text()).toContain(basename(MZTAB_20));
 
   await request.delete(`rest/v2/validations/${id}`);
 });
