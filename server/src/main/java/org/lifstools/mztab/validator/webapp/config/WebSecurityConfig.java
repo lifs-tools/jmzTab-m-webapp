@@ -17,9 +17,17 @@ package org.lifstools.mztab.validator.webapp.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
+import org.springframework.security.web.header.writers.frameoptions.XFrameOptionsHeaderWriter;
+import org.springframework.security.web.header.writers.frameoptions.XFrameOptionsHeaderWriter.XFrameOptionsMode;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
  * Security configuration for all profiles. The validator UI and REST API are
@@ -33,9 +41,24 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableWebSecurity
 public class WebSecurityConfig {
 
+    /**
+     * The report of a validation, which the result page shows in a frame from its URL. A blob URL in a sandboxed
+     * frame cannot change its own fragment in WebKit and Firefox, so the report's links would not navigate.
+     */
+    static final RequestMatcher REPORT = new AndRequestMatcher(
+        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/rest/v2/validations/{id}/report"),
+        request -> "html".equalsIgnoreCase(request.getParameter("format")));
+
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
+            // the validator's own pages may frame the report (its CSP says so too); nothing may frame anything else
+            .headers(headers -> headers
+                .frameOptions(frameOptions -> frameOptions.disable())
+                .addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(REPORT,
+                    new XFrameOptionsHeaderWriter(XFrameOptionsMode.SAMEORIGIN)))
+                .addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(new NegatedRequestMatcher(REPORT),
+                    new XFrameOptionsHeaderWriter(XFrameOptionsMode.DENY))))
             .cors(cors -> cors.disable())
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(requests ->

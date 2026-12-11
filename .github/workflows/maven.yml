@@ -157,9 +157,10 @@ jobs:
           sleep 1
         done
         echo "Server did not start" >&2; cat "$RUNNER_TEMP/server.log" >&2; exit 1
-    - name: Install Playwright Chromium
+    - name: Install Playwright browsers
       working-directory: frontend
-      run: npx playwright install --with-deps chromium
+      # WebKit and Firefox run the HTML report tests (@report) only
+      run: npx playwright install --with-deps chromium webkit firefox
     - name: Run end-to-end tests
       env:
         CI: 'true'

@@ -38,7 +38,11 @@ import { ROUTE_HASH, routeFromMessage } from './report-bridge';
 
 type View = 'loading' | 'ready' | 'error';
 
-/** The HTML report of a validation in a sandboxed frame; the report's own route is mirrored into this page's URL. */
+/**
+ * The HTML report of a validation in a sandboxed frame; the report's own route is mirrored into this page's URL.
+ * The frame loads the report from its server URL, not from a blob URL: a sandboxed document at a blob URL cannot
+ * change its own fragment in WebKit and Firefox, so none of the report's links would navigate there.
+ */
 @Component({
   selector: 'app-report-page',
   imports: [MatButtonModule, MatProgressBarModule, RouterLink],
@@ -69,7 +73,6 @@ export class ReportPage {
     return `${this.reportUrl()}&disposition=inline${f ? '#' + f : ''}`;
   });
 
-  private blobUrl: string | null = null;
   private destroyed = false;
   private first = true;
 
@@ -86,7 +89,6 @@ export class ReportPage {
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       window.removeEventListener('message', onMessage);
-      this.revoke();
     });
 
     // Angular reuses this component between /result/a/report and /result/b/report; switchMap cancels the old requests.
@@ -107,7 +109,6 @@ export class ReportPage {
   }
 
   private load(id: string): Observable<unknown> {
-    this.revoke();
     this.id.set(id);
     this.view.set('loading');
     this.src.set(null);
@@ -123,26 +124,22 @@ export class ReportPage {
       tap((record) => this.fileName.set(record.fileName ?? '')),
       catchError(() => EMPTY), // the bar just lacks the file name; the report request reports real failures
     );
+    // The server builds the report once and keeps it, so the frame's own request for it is served from the store;
+    // this one tells the page whether there is a report, or which error to show instead of the frame.
     const report$ = this.http
       .get(`rest/v2/validations/${id}/report?format=html`, { responseType: 'blob', context: quietRequest() })
       .pipe(
-        tap((blob) => this.show(blob)),
+        tap(() => this.show(id)),
         catchError((err: unknown) => from(this.fail(id, err))),
       );
     return merge(record$, report$);
   }
 
-  private show(blob: Blob): void {
+  private show(id: string): void {
     if (this.destroyed) return;
-    this.revoke();
-    this.blobUrl = URL.createObjectURL(new Blob([blob], { type: 'text/html' }));
     const f = this.fragment();
-    this.src.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.blobUrl + (f ? '#' + f : '')));
-  }
-
-  private revoke(): void {
-    if (this.blobUrl) URL.revokeObjectURL(this.blobUrl);
-    this.blobUrl = null;
+    const url = `rest/v2/validations/${id}/report?format=html&disposition=inline${f ? '#' + f : ''}`;
+    this.src.set(this.sanitizer.bypassSecurityTrustResourceUrl(url));
   }
 
   private async fail(id: string, err: unknown): Promise<void> {

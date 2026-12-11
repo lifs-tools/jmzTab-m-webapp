@@ -53,5 +53,13 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
       ...(engineDown ? { grep: /@engine-down/ } : { grepInvert: /@engine-down/ }),
     },
+    // The HTML report frame also in the other engines: WebKit and Firefox are stricter about what a sandboxed
+    // document may navigate to than Chromium.
+    ...(engineDown
+      ? []
+      : [
+          { name: 'webkit', use: { ...devices['Desktop Safari'] }, grep: /@report/ },
+          { name: 'firefox', use: { ...devices['Desktop Firefox'] }, grep: /@report/ },
+        ]),
   ],
 });

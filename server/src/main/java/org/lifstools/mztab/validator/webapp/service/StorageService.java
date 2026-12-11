@@ -31,7 +31,7 @@ import org.springframework.web.multipart.MultipartFile;
  */
 public interface StorageService {
     
-    public static enum SLOT {MZTABFILE, MAPPINGFILE, RECORD, SECTIONS, WORKINGCOPY};
+    public static enum SLOT {MZTABFILE, MAPPINGFILE, RECORD, SECTIONS, WORKINGCOPY, REPORT};
 
     void init();
 

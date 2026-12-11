@@ -15,7 +15,7 @@
  */
 package org.lifstools.mztab2.server.api.validation;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -58,7 +58,7 @@ class ValidationsHtmlReportTest {
 
     static final String CSP = "sandbox allow-scripts allow-downloads allow-popups allow-popups-to-escape-sandbox; "
         + "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; "
-        + "font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'";
+        + "font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 
     @TempDir
     static Path storageRoot;
@@ -97,7 +97,7 @@ class ValidationsHtmlReportTest {
     void downloadsTheReport() throws Exception {
         UUID id = store("lipidomics.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
         Path file = report("<html>ok</html>");
-        when(reports.build(any())).thenReturn(file);
+        when(reports.report(any())).thenReturn(Optional.of(file));
 
         mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html")).andExpect(status().isOk())
             .andExpect(header().string("Content-Type", "text/html;charset=UTF-8"))
@@ -106,33 +106,34 @@ class ValidationsHtmlReportTest {
             .andExpect(header().string("X-Content-Type-Options", "nosniff"))
             .andExpect(header().string("Cache-Control", "no-store"))
             .andExpect(header().string("Content-Security-Policy", CSP))
+            .andExpect(header().string("X-Frame-Options", "SAMEORIGIN"))
             .andExpect(header().longValue("Content-Length", 15));
-        assertFalse(Files.exists(file), "the temporary report must be deleted");
+        assertTrue(Files.exists(file), "the stored report stays");
     }
 
     @Test
     void opensTheReportSandboxed() throws Exception {
         UUID id = store("lipidomics.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
         Path file = report("<html>ok</html>");
-        when(reports.build(any())).thenReturn(file);
+        when(reports.report(any())).thenReturn(Optional.of(file));
 
         mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html&disposition=inline")).andExpect(status().isOk())
             .andExpect(header().string("Content-Disposition", "inline"))
             .andExpect(header().string("Content-Security-Policy", CSP))
+            .andExpect(header().string("X-Frame-Options", "SAMEORIGIN"))
             .andExpect(content().string("<html>ok</html>"));
-        assertFalse(Files.exists(file));
+        assertTrue(Files.exists(file));
     }
 
     @Test
     void aNonAsciiNameGetsAUtf8FileName() throws Exception {
         UUID id = store("Lipid-ä.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
         Path file = report("<html/>");
-        when(reports.build(any())).thenReturn(file);
+        when(reports.report(any())).thenReturn(Optional.of(file));
 
         mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html")).andExpect(status().isOk())
             .andExpect(header().string("Content-Disposition",
                 org.hamcrest.Matchers.containsString("filename*=UTF-8''Lipid-%C3%A4.mztab-report.html")));
-        assertFalse(Files.exists(file));
     }
 
     @Test
@@ -144,13 +145,13 @@ class ValidationsHtmlReportTest {
             mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("The validation has not finished yet."));
         }
-        verify(reports, never()).build(any());
+        verify(reports, never()).report(any());
     }
 
     @Test
     void aLineWithoutReportIs409() throws Exception {
         UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
-        when(reports.build(any())).thenThrow(new HtmlReportUnavailableException("2.0"));
+        when(reports.report(any())).thenThrow(new HtmlReportUnavailableException("2.0"));
         mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html")).andExpect(status().isConflict())
             .andExpect(jsonPath("$.message")
                 .value("The HTML report is not available for mzTab-M 2.0 on this server."));
@@ -159,7 +160,7 @@ class ValidationsHtmlReportTest {
     @Test
     void aReportTimeoutIs504NotUnavailable() throws Exception {
         UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
-        when(reports.build(any())).thenThrow(new org.lifstools.mztab.validator.webapp.engine.ReportTimeoutException(
+        when(reports.report(any())).thenThrow(new org.lifstools.mztab.validator.webapp.engine.ReportTimeoutException(
             "2.1", new java.net.SocketTimeoutException("read")));
         mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html")).andExpect(status().isGatewayTimeout())
             .andExpect(jsonPath("$.message").value("The report took too long to build."));
@@ -168,12 +169,26 @@ class ValidationsHtmlReportTest {
     @Test
     void aBusyEngineIs503WithTheBusyMessage() throws Exception {
         UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
-        when(reports.build(any())).thenThrow(new org.lifstools.mztab.validator.webapp.engine.EngineBusyException(
+        when(reports.report(any())).thenThrow(new org.lifstools.mztab.validator.webapp.engine.EngineBusyException(
             java.time.Duration.ofSeconds(5)));
         mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html"))
             .andExpect(status().isServiceUnavailable()).andExpect(header().string("Retry-After", "5"))
             .andExpect(jsonPath("$.message").value(
                 org.lifstools.mztab.validator.webapp.service.validation.SynchronousLimiter.BUSY));
+    }
+
+    @Test
+    void aValidationDeletedWhileItsReportWasBuiltIs404() throws Exception {
+        UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
+        when(reports.report(any())).thenReturn(Optional.empty());
+        mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void otherResponsesStillMayNotBeFramed() throws Exception {
+        UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
+        mvc.perform(get("/rest/v2/validations/" + id + "/report?format=csv")).andExpect(status().isOk())
+            .andExpect(header().string("X-Frame-Options", "DENY"));
     }
 
     @Test
@@ -188,26 +203,26 @@ class ValidationsHtmlReportTest {
         mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html&disposition=zip"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.message").value("disposition must be attachment or inline."));
-        verify(reports, never()).build(any());
+        verify(reports, never()).report(any());
     }
 
     @Test
-    void aRangeRequestGetsTheWholeReportAndLeavesNoFile() throws Exception {
+    void aRangeRequestGetsTheWholeReport() throws Exception {
         for (String range : new String[] {"bytes=", "bytes=5-9,0-4"}) {
             UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
             Path file = report("<html>ok</html>");
-            when(reports.build(any())).thenReturn(file);
+            when(reports.report(any())).thenReturn(Optional.of(file));
             mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html").header("Range", range))
                 .andExpect(status().isOk()).andExpect(content().string("<html>ok</html>"))
                 .andExpect(header().doesNotExist("Accept-Ranges"));
-            assertFalse(Files.exists(file), "no temporary file after Range: " + range);
+            assertTrue(Files.exists(file), "the stored report stays after Range: " + range);
         }
     }
 
     @Test
     void anIoFailureIsNotA200() throws Exception {
         UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
-        when(reports.build(any())).thenThrow(new IOException("disk"));
+        when(reports.report(any())).thenThrow(new IOException("disk"));
         var thrown = assertThrows(Exception.class,
             () -> mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html")));
         // no advice maps an IOException: MockMvc rethrows it where a container answers 500; it is never a 200
