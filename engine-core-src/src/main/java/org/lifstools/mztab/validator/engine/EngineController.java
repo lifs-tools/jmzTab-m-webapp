@@ -209,7 +209,7 @@ public class EngineController {
             mappingFile = mapping == null ? null : spool(mapping, ".xml");
             EngineValidator.Outcome outcome = validator.validate(validated, level, maxErrors, mappingFile);
             MzTab mzTab = outcome.mzTab();
-            requireLine(mzTab);
+            requireParsedLine(outcome.mzTabVersion());
             String mzTabVersion = version.orElseGet(() -> mzTab == null || mzTab.getMetadata() == null
                 ? null : mzTab.getMetadata().getMzTabVersion());
             stream(response, mzTabVersion, outcome, mzTab == null ? null : render(mzTab));
@@ -287,14 +287,15 @@ public class EngineController {
         try (JobLimiter.Permit permit = acquire()) {
             body = receive(request);
             requireLine(declaredVersion(body, false));
-            return respond(converter.read(body, this::requireLine));
+            return respond(converter.read(body, this::requireParsedLine));
         } finally {
             deleteQuietly(body);
         }
     }
 
     @Operation(summary = "jsonToTsv", description = "Converts an mzTab-M file in JSON representation to tab "
-        + "separated mzTab-M. Comments are not written. Unless validate is false, the written file is parsed "
+        + "separated mzTab-M. Comments are written as COM lines at the top of the file, since the model does not "
+        + "record where they were. Unless validate is false, the written file is parsed "
         + "again, and its errors are reported with 422; their line numbers refer to the written file.",
         requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
             description = "The mzTab-M file in JSON representation.", required = true,
@@ -480,11 +481,20 @@ public class EngineController {
         if (model == null || model.getMetadata() == null) {
             return;
         }
-        String version = model.getMetadata().getMzTabVersion();
+        requireParsedLine(model.getMetadata().getMzTabVersion());
+    }
+
+    /**
+     * Refuses a file whose version, as jmzTab-m or Jackson read it, belongs to
+     * another line, as {@link #requireLine(Optional)}. jmzTab-m 1.0.9 and later
+     * build no model of a file that declares another version, but still name
+     * the version ({@link EngineValidator.Outcome#mzTabVersion()}).
+     */
+    private void requireParsedLine(@Nullable String version) {
         if (version != null && !version.isBlank()) {
             if (MzTabVersions.lineOf(version).filter(l -> !l.equals(line)).isPresent()) {
-                log.warn("Refused a file whose parsed model declares mzTab-version {}; the version detection did "
-                    + "not find it", version.strip());
+                log.warn("Refused a file that jmzTab-m or Jackson read as mzTab-version {}; the version detection "
+                    + "did not find it", version.strip());
             }
             requireLine(Optional.of(version));
         }

@@ -28,6 +28,7 @@ MTD	database[1]	[,, LipidMaps, ]
 MTD	database[1]-prefix	LM
 MTD	database[1]-version	2017-12
 MTD	database[1]-uri	http://www.lipidmaps.org/
+MTD	id_confidence_measure[1]	[MS,MS:1002889,Progenesis MetaScope Score,]
 
 SMH	SML_ID	SMF_ID_REFS	database_identifier	chemical_formula	smiles	inchi	chemical_name	uri	theoretical_neutral_mass	adduct_ions	reliability	best_id_confidence_measure	best_id_confidence_value	abundance_assay[1]	abundance_study_variable[1]	abundance_variation_study_variable[1]
 SML	1	null	LM:LMSP02010012	C42H83NO3	null	null	Cer(d18:1/24:0)	null	649.6373	[M+H]1+	2	null	null	2.40	2.40	null

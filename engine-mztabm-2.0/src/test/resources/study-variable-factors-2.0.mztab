@@ -50,8 +50,10 @@ MTD	sample[1]-custom[2]	[, , Extraction reason, liver biopsy]
 MTD	sample[2]-species[1]	[NCBITaxon, NCBITaxon:9606, Homo sapiens (Human), ]
 MTD	sample[2]-species[2]	[NCBITaxon, NCBITaxon:12130, Human rhinovirus 2, ]
 MTD	sample[2]-description	Healthy control samples.
+MTD	assay[1]	Assay 1
 MTD	assay[1]-sample_ref	sample[1]
 MTD	assay[1]-ms_run_ref	ms_run[1]
+MTD	assay[2]	Assay 2
 MTD	assay[2]-sample_ref	sample[2]
 MTD	assay[2]-ms_run_ref	ms_run[2]
 MTD	study_variable[1]	Group A
@@ -98,3 +100,5 @@ MTD	database[1]-uri	null
 MTD	small_molecule-quantification_unit	[MS, MS:1002887, Progenesis QI normalised abundance, ]
 MTD	small_molecule_feature-quantification_unit	[MS, MS:1002887, Progenesis QI normalised abundance, ]
 MTD	id_confidence_measure[1]	[MS,MS:1002889,Progenesis MetaScope Score,]
+
+SMH	SML_ID	SMF_ID_REFS	database_identifier	chemical_formula	smiles	inchi	chemical_name	uri	theoretical_neutral_mass	adduct_ions	reliability	best_id_confidence_measure	best_id_confidence_value	abundance_assay[1]	abundance_assay[2]	abundance_study_variable[1]	abundance_study_variable[2]	abundance_variation_study_variable[1]	abundance_variation_study_variable[2]

@@ -1,0 +1,90 @@
+:host {
+  display: block;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.search {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--lifs-line);
+  border-radius: var(--lifs-radius-sm);
+  font: inherit;
+  font-size: 13px;
+}
+
+.level {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+h2 {
+  margin: 8px 0 0;
+  font-size: 18px;
+}
+
+.code {
+  scroll-margin-top: 80px;
+  gap: 6px;
+}
+
+h3 {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+h4 {
+  margin: 8px 0 0;
+  font-family: var(--lifs-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 400;
+  color: var(--lifs-grey);
+}
+
+p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.message {
+  font-weight: 500;
+}
+
+var {
+  font-style: normal;
+  font-family: var(--lifs-mono);
+  font-size: 0.9em;
+  padding: 0 4px;
+  border-radius: var(--lifs-radius-sm);
+  background: var(--lifs-tint);
+  color: var(--lifs-primary);
+}
+
+.problems {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.other-line {
+  margin-top: 4px;
+}

@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { QUICK_FIX_PREVIEW_LABEL, quickFixAllLabel } from '../../core/quick-fix-labels';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { Guidance } from '../../api/models/guidance';
 import { ValidationMessage } from '../../api/models/validation-message';
@@ -42,6 +43,7 @@ const GUIDANCE: Guidance = {
     [messages]="messages()"
     [quickFixState]="quickFixState()"
     [headers]="headers()"
+    [mzTabLine]="mzTabLine()"
     (jump)="jumped = $event"
     (fix)="fixed = $event"
   />`,
@@ -51,11 +53,14 @@ class HostComponent {
   readonly messages = signal<readonly ValidationMessage[]>(MESSAGES);
   readonly quickFixState = signal<QuickFixState | null>(null);
   readonly headers = signal<ReadonlyMap<string, readonly string[]> | null>(null);
+  readonly mzTabLine = signal<string | null>(null);
   jumped: DocTarget | null = null;
   fixed: { fixId: string; all: boolean } | null = null;
 }
 
 describe('GuidancePanelComponent', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+
   function render(over: Partial<Guidance> = {}, messages: readonly ValidationMessage[] = MESSAGES) {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.guidance.set({ ...GUIDANCE, ...over });
@@ -233,5 +238,24 @@ describe('GuidancePanelComponent', () => {
       fixture.detectChanges();
       expect(Array.from(el.querySelectorAll('mark')).map((m) => m.textContent)).toEqual(['Sphingolipids', 'SP']);
     });
+  });
+
+  it('links the code to its entry in the list of validator messages of the file\'s version', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.mzTabLine.set('2.0');
+    fixture.detectChanges();
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a.code-link') as HTMLAnchorElement;
+    expect(link.textContent?.replace(/\s+/g, ' ').trim()).toBe('Error-2009 in the list of validator messages');
+    expect(link.getAttribute('href')).toBe('/docs/codes?line=2.0#Error-2009');
+  });
+
+  it('links the code without a version when the file\'s version is unknown', () => {
+    const { el } = render();
+    expect(el.querySelector('a.code-link')?.getAttribute('href')).toBe('/docs/codes#Error-2009');
+  });
+
+  it('has no code link for guidance without a validator code', () => {
+    const { el } = render({ typeCode: '' });
+    expect(el.querySelector('a.code-link')).toBeNull();
   });
 });

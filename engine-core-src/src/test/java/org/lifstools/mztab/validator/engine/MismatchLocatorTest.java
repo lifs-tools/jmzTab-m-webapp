@@ -26,6 +26,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.lifstools.mztab.validator.engine.api.ValidationLevel;
@@ -33,6 +34,8 @@ import org.lifstools.mztab.validator.engine.api.ValidationLocation;
 import org.lifstools.mztab.validator.engine.api.ValidationMessage;
 import org.lifstools.mztab2.cvmapping.CvParameterLookupService;
 import org.mockito.Mockito;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 
 /**
  * Info-2057 comes from jmzTab-m without a line or a location; the engine fills them in when the name the message
@@ -176,17 +179,43 @@ class MismatchLocatorTest {
         ValidationLocation loc = new ValidationLocation();
         loc.setSection(ValidationLocation.Section.SML);
         located.setLocation(loc);
+        located.setLineNumber(7L);
 
         MismatchLocator.locate(List.of(other, located), "MTD\ta\tb\n");
 
         assertNull(other.getLocation());
         assertEquals(-1L, other.getLineNumber());
+        assertEquals(7L, located.getLineNumber());
         assertEquals(ValidationLocation.Section.SML, located.getLocation().getSection());
         assertNull(located.getLocation().getMetadataKey());
     }
 
+    /**
+     * jmzTab-m 2.1 gives Info-2057 a location, the metadata group or key, but still line -1 (jmzTab-m b6d64af1):
+     * such a message gets its line too.
+     */
+    @Test
+    void locatesAMessageThatHasALocationButNoLine() {
+        ValidationMessage m = message("id_confidence_measure");
+        ValidationLocation group = new ValidationLocation();
+        group.setSection(ValidationLocation.Section.MTD);
+        group.setMetadataGroup("id_confidence_measure");
+        m.setLocation(group);
+
+        MismatchLocator.locate(List.of(m), "MTD\tmzTab-version\t2.1.0-M\n"
+            + "MTD\tid_confidence_measure[1]\t[MS, MS:1002890, fragmentation score, ]\n");
+
+        assertEquals(2L, m.getLineNumber());
+        assertEquals(ValidationLocation.Section.MTD, m.getLocation().getSection());
+        assertEquals("id_confidence_measure", m.getLocation().getMetadataGroup());
+        assertNull(m.getLocation().getMetadataKey());
+        assertEquals("[Info-2057] line 2: \"id_confidence_measure\" is present but the profile has no section.\r\n",
+            m.getCode());
+    }
+
     @Test
     void validateLocatesTheMismatchOfARealFile() throws IOException {
+        assumeProfilesAreValidated();
         String webapp = System.getProperty("webapp.dir");
         assertNotNull(webapp, "webapp.dir is set by the engine build");
         String text = new String(Fixtures.withVersion(Files.readAllBytes(Path.of(webapp)
@@ -209,6 +238,7 @@ class MismatchLocatorTest {
 
     @Test
     void validateLocatesTheMismatchOfAGroupInARealFile() throws IOException {
+        assumeProfilesAreValidated();
         String webapp = System.getProperty("webapp.dir");
         assertNotNull(webapp, "webapp.dir is set by the engine build");
         String text = new String(Fixtures.withVersion(Files.readAllBytes(Path.of(webapp)
@@ -228,5 +258,49 @@ class MismatchLocatorTest {
         assertEquals(ValidationLocation.Section.MTD, m.getLocation().getSection());
         assertEquals("id_confidence_measure", m.getLocation().getMetadataGroup());
         assertNull(m.getLocation().getMetadataKey());
+    }
+
+    /**
+     * jmzTab-m 1.0.9 and later reject a mzTab-profile in a file that declares mzTab-M 2.0 (MzTab21Content, #297) and
+     * build no model of it, so the 2.0 engine reports no profile field mismatch (Info-2057): only a 2.0 file with
+     * a profile gets the rejection, at the mzTab-profile line. The code is looked up by its name, since its number
+     * moves from 2073 to 2090 (jmzTab-m #378), and the constant exists in jmzTab-m 1.0.x only.
+     */
+    @Test
+    void validateRejectsTheProfileOfATwoZeroFile() throws IOException, ReflectiveOperationException {
+        Assumptions.assumeFalse(validatesProfiles(), "the engine validates mzTab-profile");
+        String webapp = System.getProperty("webapp.dir");
+        assertNotNull(webapp, "webapp.dir is set by the engine build");
+        String text = new String(Fixtures.withVersion(Files.readAllBytes(Path.of(webapp)
+            .resolve("src/test/resources/workingcopy/engine-remove-mismatched-field.mzTab")),
+            Fixtures.engineVersion()), StandardCharsets.UTF_8);
+        Path file = Files.writeString(dir.resolve("profile.mztab"), text);
+        EngineValidator validator = new EngineValidator(Mockito.mock(CvParameterLookupService.class),
+            new ObjectMapper());
+
+        EngineValidator.Outcome outcome = validator.validate(file, ValidationLevel.INFO, 100, null);
+
+        assertNull(outcome.mzTab(), "jmzTab-m builds no model of the file");
+        MZTabErrorType type = (MZTabErrorType) LogicalErrorType.class.getField("MzTab21Content").get(null);
+        String code = "Error-" + type.getCode();
+        ValidationMessage m = outcome.messages().stream().filter(x -> x.getCode().contains(code)).findFirst()
+            .orElseThrow(() -> new AssertionError(outcome.messages().toString()));
+        assertEquals(ValidationMessage.MessageType.ERROR, m.getMessageType());
+        String[] lines = text.split("\n");
+        assertTrue(lines[(int) (m.getLineNumber() - 1)].startsWith("MTD\tmzTab-profile\t"));
+        assertEquals(ValidationLocation.Section.MTD, m.getLocation().getSection());
+        assertEquals("mzTab-profile", m.getLocation().getMetadataKey());
+        assertTrue(outcome.messages().stream().noneMatch(x -> x.getCode().contains("2057")), "no Info-2057");
+    }
+
+    /** Whether the engine's jmzTab-m validates mzTab-profile; jmzTab-m 1.0.x (the 2.0 line) rejects it. */
+    private static boolean validatesProfiles() {
+        String line = System.getProperty("engine.line");
+        assertNotNull(line, "The surefire property engine.line is not set");
+        return !"2.0".equals(line);
+    }
+
+    private static void assumeProfilesAreValidated() {
+        Assumptions.assumeTrue(validatesProfiles(), "jmzTab-m 1.0.x rejects mzTab-profile in a 2.0 file (MzTab21Content)");
     }
 }

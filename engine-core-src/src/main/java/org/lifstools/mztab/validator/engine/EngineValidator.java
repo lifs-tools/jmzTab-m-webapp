@@ -32,6 +32,9 @@ import org.lifstools.mztab2.model.MzTab;
 import org.lifstools.mztab2.validation.CvMappingValidator;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
+import uk.ac.ebi.pride.jmztab2.utils.errors.LogicalErrorType;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabError;
+import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorList;
 import uk.ac.ebi.pride.jmztab2.utils.errors.MZTabErrorType;
 
 /**
@@ -61,9 +64,18 @@ public class EngineValidator {
      * @param messages structural and, if a mapping was given, semantic messages
      * @param mzTab the parsed model, or {@code null} if the file could not be
      * parsed into a model
+     * @param mzTabVersion the mzTab-version jmzTab-m read from the file: the
+     * model's, or, if jmzTab-m built no model because the file declares a
+     * version it does not validate (MzTabVersionMismatch, Error-2072 in
+     * jmzTab-m 1.0.9 and later), the declared one; {@code null} if neither
      */
-    public record Outcome(List<ValidationMessage> messages, @Nullable MzTab mzTab) {
+    public record Outcome(List<ValidationMessage> messages, @Nullable MzTab mzTab, @Nullable String mzTabVersion) {
 
+        /** An outcome whose version is the model's. */
+        public Outcome(List<ValidationMessage> messages, @Nullable MzTab mzTab) {
+            this(messages, mzTab, mzTab == null || mzTab.getMetadata() == null ? null
+                : mzTab.getMetadata().getMzTabVersion());
+        }
     }
 
     /**
@@ -120,7 +132,26 @@ public class EngineValidator {
         List<ValidationMessage> result = converted(validationResults);
         // jmzTab-m gives Info-2057 neither a line nor a location; the client needs one to show the element
         MismatchLocator.locate(result, file);
-        return new Outcome(result, parsed ? mzTab : null);
+        Outcome outcome = new Outcome(result, parsed ? mzTab : null);
+        if (outcome.mzTabVersion() == null) {
+            return new Outcome(result, null, refusedVersion(parser.getErrorList()).orElse(null));
+        }
+        return outcome;
+    }
+
+    /**
+     * The version of a file that jmzTab-m refused because it declares a
+     * version jmzTab-m does not validate: the first value of its
+     * MzTabVersionMismatch error, which jmzTab-m 1.0.x reports instead of
+     * building a model.
+     */
+    static Optional<String> refusedVersion(MZTabErrorList errors) {
+        return errors.getErrorList().stream()
+            .filter(e -> e.getType() == LogicalErrorType.MzTabVersionMismatch)
+            .map(MZTabError::getValues)
+            .filter(values -> values != null && !values.isEmpty() && values.get(0) != null)
+            .map(values -> values.get(0))
+            .findFirst();
     }
 
     private List<ValidationMessage> converted(List<org.lifstools.mztab2.model.ValidationMessage> messages) {

@@ -1756,7 +1756,6 @@ components:
       type: object
       required:
         - name
-        - value
       properties:
         id:
           type: integer
@@ -2475,7 +2474,6 @@ components:
       x-class-extra-annotation: '@com.fasterxml.jackson.annotation.JsonIdentityInfo(generator = com.fasterxml.jackson.annotation.ObjectIdGenerators.PropertyGenerator.class, property = "id", scope = Assay.class)'
       type: object
       required:
-        - name
         - ms_run_ref
       properties:
         id:
@@ -2594,7 +2592,6 @@ components:
         - param
         - prefix
         - version
-        - uri
       properties:
         id:
           type: integer
@@ -2696,6 +2693,9 @@ components:
         line_number:
           type: integer
           format: int64
+        cause:
+          type: string
+          description: Plain-language explanation of why the problem is a problem, usually the rule of the specification that it breaks.
         suggestion:
           type: string
           description: Plain-language description of how to fix the problem.

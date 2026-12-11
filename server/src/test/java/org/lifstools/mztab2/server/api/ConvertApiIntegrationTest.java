@@ -16,7 +16,9 @@
 package org.lifstools.mztab2.server.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
@@ -123,12 +125,15 @@ class ConvertApiIntegrationTest {
     @Test
     void convertWritesTabSeparatedMzTab() throws Exception {
         String json = toJson(resource("/metabolomics/minimal-m-2.0.mztab"));
-        mvc.perform(post("/rest/v2/convert")
+        String tsv = mvc.perform(post("/rest/v2/convert")
                 .contentType(MediaType.APPLICATION_JSON).accept(TSV)
                 .content(json))
             .andExpect(status().isOk())
             .andExpect(content().contentTypeCompatibleWith(TSV))
-            .andExpect(content().string(startsWith("MTD\tmzTab-version\t2.0.0-M")));
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        // jmzTab-m writes the comments of the file at the top (jmzTab-m #238), then the metadata
+        assertThat(tsv).startsWith("COM\t");
+        assertThat(tsv.replaceAll("(?m)^COM\t[^\n]*\n", "")).startsWith("MTD\tmzTab-version\t2.0.0-M");
     }
 
     @Test
@@ -224,9 +229,13 @@ class ConvertApiIntegrationTest {
 
     /**
      * Tab separated to JSON and back gives the same model, so that an edited
-     * file can be stored without losing anything but its comment lines:
-     * jmzTab-m's writer does not write them. Every file is converted as
-     * mzTab-M 2.0.
+     * file can be stored without losing anything. jmzTab-m's writer writes the
+     * comment lines at the top of the file (jmzTab-m #238), so their text is
+     * kept and their place is not. Every file is converted as mzTab-M 2.0;
+     * example_study_variable_group.mztab is not among them, since its
+     * study_variable_group is mzTab-M 2.1 content, which jmzTab-m 1.0.9 and
+     * later reject in a 2.0 file (Error-2090), and neither is the xcms export,
+     * see {@link #aTwoZeroFileWithoutIdConfidenceMeasureIsNotConverted()}.
      */
     @ParameterizedTest
     @ValueSource(strings = {
@@ -234,12 +243,10 @@ class ConvertApiIntegrationTest {
         "/metabolomics/lipidomics-example.mzTab",
         "/metabolomics/gcxgc-ms-example.mztab",
         "/metabolomics/MTBLS263.mztab",
-        "/metabolomics/example_study_variable_group.mztab",
-        "/metabolomics/StandardMix_positive_exportSpeciesLevel.mzTab",
-        "/metabolomics/xcms-msio-0.0.11-MTBLS4381-onlySMF-trimmed.mztab"})
+        "/metabolomics/StandardMix_positive_exportSpeciesLevel.mzTab"})
     void roundTripKeepsTheModel(String file) throws Exception {
         // the declared version decides the engine, and this instance has only the 2.0 engine:
-        // MTBLS263.mztab declares 2.2.0-M and example_study_variable_group.mztab 2.1.0-M
+        // the copies of jmzTab-m's test files declare 2.0.0-M; the rewrite keeps the test independent of them
         String json = toJson(ValidateApiIntegrationTest.withVersion(resource(file), "2.0.0-M"));
         String tsv = mvc.perform(post("/rest/v2/convert")
                 .contentType(MediaType.APPLICATION_JSON).accept(TSV)
@@ -249,12 +256,19 @@ class ConvertApiIntegrationTest {
         String again = toJson(tsv.getBytes(StandardCharsets.UTF_8));
         ObjectNode first = (ObjectNode) objectMapper.readTree(json);
         ObjectNode second = (ObjectNode) objectMapper.readTree(again);
-        assertThat(second.path("comment")).isEmpty();
+        assertThat(commentTexts(second)).isEqualTo(commentTexts(first));
         first.remove("comment");
         second.remove("comment");
         List<String> differences = new ArrayList<>();
         diff("", first, second, differences);
         assertThat(differences).isEmpty();
+    }
+
+    /** The text of each comment of a model, in order, without the line it was on. */
+    private static List<String> commentTexts(JsonNode model) {
+        List<String> texts = new ArrayList<>();
+        model.path("comment").forEach(c -> texts.add(c.path("msg").asText()));
+        return texts;
     }
 
     /** The JSON pointers at which two trees differ, with both values. */
@@ -287,6 +301,24 @@ class ConvertApiIntegrationTest {
             .andExpect(jsonPath("$.paths['/rest/v2/convertPlain'].post.requestBody.content['text/tab-separated-values']").exists())
             .andExpect(jsonPath("$.paths['/rest/v2/convertPlain'].post.responses['200'].content['application/json']").exists())
             .andExpect(jsonPath("$.paths['/rest/v2/convertPlain'].post.responses['422'].content['application/json']").exists());
+    }
+
+    /**
+     * mzTab-M 2.0 makes id_confidence_measure[1-n] mandatory, and jmzTab-m
+     * 1.0.9 enforces it in every 2.0 file (jmzTab-m #424). This xcms export,
+     * a real one, has none, so it is refused with Error-2008 instead of
+     * converted.
+     */
+    @Test
+    void aTwoZeroFileWithoutIdConfidenceMeasureIsNotConverted() throws Exception {
+        byte[] xcms = ValidateApiIntegrationTest.withVersion(
+            resource("/metabolomics/xcms-msio-0.0.11-MTBLS4381-onlySMF-trimmed.mztab"), "2.0.0-M");
+        mvc.perform(post("/rest/v2/convertPlain")
+                .contentType(TSV).accept(MediaType.APPLICATION_JSON)
+                .content(xcms))
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(jsonPath("$[*].message",
+                hasItem(containsString("\"id_confidence_measure\" MUST be defined in the metadata section"))));
     }
 
     private String toJson(byte[] tsv) throws Exception {

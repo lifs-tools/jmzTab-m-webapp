@@ -114,7 +114,9 @@ class TwoOneChangesTest {
         assertThat(outcome.messages()).as("messages: %s", text(outcome)).anySatisfy(m -> {
             String message = "\"study_variable[1]-factors\" is part of mzTab-M 2.0 and was replaced by"
                 + " study_variable_group[1-n] in mzTab-M 2.1.0-M.";
-            assertThat(m.getCode()).isEqualTo(code("Warn-2067", -1, message));
+            // at the line of the factors, line 17 of the file
+            assertThat(m.getCode()).isEqualTo(code("Warn-2067", 17, message));
+            assertThat(m.getLineNumber()).isEqualTo(17L);
             assertThat(m.getMessageType()).isEqualTo(MessageType.WARN);
             assertThat(m.getMessage()).isEqualTo(message);
         });

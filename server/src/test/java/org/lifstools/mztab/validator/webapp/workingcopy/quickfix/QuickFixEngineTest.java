@@ -61,7 +61,8 @@ import org.springframework.test.context.DynamicPropertySource;
  * problem of one fix; the preview batch is applied and the engine must no longer report the message. The
  * fixtures are 2.0 files; for the 2.1 engine their {@code mzTab-version} line says {@code 2.1.0-M}, which routes
  * them there. The 2.1 cases run whenever the build has the 2.1 engine (it is left out only with
- * {@code -DskipSnapshotEngines}).
+ * {@code -DskipSnapshotEngines}). The fixes of Info-2057, a profile field mismatch, run on 2.1 only: their
+ * fixtures have a mzTab-profile, which the 2.0 engine rejects (MzTab21Content).
  */
 @SpringBootTest(properties = {"eureka.client.enabled=false", "spring.cloud.discovery.enabled=false"})
 @ExtendWith(AwaitAsyncValidations.class)
@@ -214,7 +215,18 @@ class QuickFixEngineTest {
             // the inserted line has an empty value, which the engine reports in turn: the value is the user's to give
             "Error-1008");
         fixesIt(line, "engine-remove-unused-cv.mzTab", "remove-unused-cv", "Warn-3014", true, null);
-        fixesIt(line, "engine-remove-mismatched-field.mzTab", "remove-mismatched-field", "Info-2057", false, null);
+        if (validatesProfiles(line)) {
+            fixesIt(line, "engine-remove-mismatched-field.mzTab", "remove-mismatched-field", "Info-2057", false,
+                null);
+        }
+    }
+
+    /**
+     * Whether the engine of {@code line} validates mzTab-profile, which Info-2057 is about. jmzTab-m 1.0.9 and later
+     * (the 2.0 engine) reject a mzTab-profile in a 2.0 file with MzTab21Content and build no model of it.
+     */
+    private static boolean validatesProfiles(String line) {
+        return !"2.0".equals(line);
     }
 
     /**
@@ -226,6 +238,7 @@ class QuickFixEngineTest {
     @ValueSource(strings = {"2.0", "2.1"})
     void removingAMismatchedGroupRemovesItsMessage(String line) throws Exception {
         requireEngine(line);
+        assumeTrue(validatesProfiles(line), "the mzTab-M 2.0 engine rejects mzTab-profile (MzTab21Content)");
         String file = "engine-remove-mismatched-group.mzTab";
         UUID id = submit(file, resource(file, line).getBytes(StandardCharsets.UTF_8));
         validatedBy(id, line);

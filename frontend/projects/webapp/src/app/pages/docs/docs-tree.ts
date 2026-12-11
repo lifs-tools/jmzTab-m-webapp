@@ -29,6 +29,7 @@ export const DOCS_TREE: readonly DocsNode[] = [
   { path: '/docs/fixing', title: 'Fixing a file' },
   { path: '/docs/new-file', title: 'Starting a new file' },
   { path: '/docs/problems', title: 'Common problems' },
+  { path: '/docs/codes', title: 'Validator messages' },
   { path: '/docs/integration', title: 'For tools and services' },
   { path: '/docs/about', title: 'About this service' },
 ];
