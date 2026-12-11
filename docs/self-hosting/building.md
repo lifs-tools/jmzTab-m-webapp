@@ -147,7 +147,7 @@ The 2.1 engine is built on jmzTab-m 2.1.0-SNAPSHOT, so it stays out of releases 
 
 - Pass `-DskipSnapshotEngines` as a bare flag. The profile `snapshot-engines`, which adds `engine-mztabm-2.1`, is active while the property is **not set at all** (activation `!skipSnapshotEngines`), so `-DskipSnapshotEngines=false` leaves the 2.1 engine out as well. To build it, leave the property out.
 - Without the flag the reactor lists `engine-mztabm-2.1`, and the release build fails on its jmzTab-m SNAPSHOT.
-- The release also needs a released jmzTab-m for the 2.0 engine (`jmztabm20.version`). As long as it is `1.0.8-SNAPSHOT`, even `./mvnw -B -Prelease -DskipSnapshotEngines -DskipTests validate` fails:
+- The release also needs a released jmzTab-m for the 2.0 engine (`jmztabm20.version`, at present `1.0.9`). While it is a SNAPSHOT, even `./mvnw -B -Prelease -DskipSnapshotEngines -DskipTests validate` fails, for example with `1.0.8-SNAPSHOT`:
 
   ```
   [ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.6.3:enforce (enforce-release-dependencies) on project mztab-validator-engine-parent:
@@ -157,7 +157,7 @@ The 2.1 engine is built on jmzTab-m 2.1.0-SNAPSHOT, so it stays out of releases 
   [ERROR]    org.lifs-tools:jmztabm-io:jar:1.0.8-SNAPSHOT <--- is not a release dependency
   ```
 
-  Release jmzTab-m 1.0.8 first and set `jmztabm20.version` to `1.0.8`.
+  Release that jmzTab-m version first and set `jmztabm20.version` to it.
 
 **Bump versions without `-DskipSnapshotEngines`.** Only the release build itself takes the flag. Set the release version, and afterwards the next development version, with the 2.1 engine in the reactor, for example:
 

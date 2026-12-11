@@ -375,6 +375,22 @@
   "cause" : "The metadata section only has the keys that the mzTab-M specification defines: an element, e.g. sample[1], and one of its properties, e.g. sample[1]-description. A key with another element or property, e.g. a misspelled one or one from another format, is not read into the model, so it is lost when the file is written again. Validation goes on with the next line.",
   "fix" : "Rename \"{0}\" to the key that mzTab-M defines, or keep its information as a custom parameter: MTD custom[n] [, , name, value]."
 }, {
+  "code" : 1050,
+  "level" : "Warn",
+  "keyword" : "BareIndexReference",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" is a bare number; it was read as \"{2}\".",
+  "cause" : "The mzTab-M field reference gives this reference the type Integer, but its example and other tools write the element that is referenced, e.g. instrument[1]. jmzTab-m reads a bare number n as element[n] and writes the element form.",
+  "fix" : "Write \"{2}\" instead of \"{1}\" in \"{0}\"."
+}, {
+  "code" : 1051,
+  "level" : "Warn",
+  "keyword" : "JoinedReferenceList",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" joins several references with \"|\"; each of them was read.",
+  "cause" : "mzTab-M takes one reference per \"{0}\" line and repeats the line for each further reference, e.g. for the fractions of an assay. jmzTab-m up to 1.0.8 wrote them joined in one line; such files are still read.",
+  "fix" : "Write one \"{0}\" line per reference, e.g. MTD assay[1]-ms_run_ref ms_run[1] and MTD assay[1]-ms_run_ref ms_run[2], instead of \"{1}\"."
+}, {
   "code" : 2000,
   "level" : "Error",
   "keyword" : "NULL",
@@ -966,6 +982,14 @@
   "message" : "\"database[{0}]-version\" is not defined for the \"no database\" entry.",
   "cause" : "database[1-n]-version is described as mandatory where identification has been performed. The \"no database\" entry declares that no database was used, so a missing version is only a warning; the mzTab-M 2.1 example gives \"Unknown\".",
   "fix" : "Add the line \"MTD<tab>database[{0}]-version<tab>Unknown\"."
+}, {
+  "code" : 2092,
+  "level" : "Warn",
+  "keyword" : "NullReliability",
+  "category" : "Logical",
+  "message" : "The reliability of SML {0} is \"null\".",
+  "cause" : "The reliability column may hold \"null\", but the specification also says that the reliability MUST be reported, as an integer from 1 to 4 for the default scheme. A \"null\" therefore leaves out information that is expected (HUPO-PSI/mzTab-M#206).",
+  "fix" : "Report the identification reliability of SML {0}: an integer from 1 to 4 for the default scheme, or a value of the scheme given in small_molecule-identification_reliability."
 }, {
   "code" : 3000,
   "level" : "Warn",
