@@ -48,9 +48,10 @@ public class AppInfoApiController {
      * @param mzTabVersions the declared versions it accepts; empty while it has not been reachable
      * @param jmztabmVersion the jmzTab-m version it runs; null while it has not been reachable
      * @param available whether it was reachable the last time it was asked
+     * @param htmlReport whether it writes HTML reports of validations
      */
     public record EngineDto(String line, List<String> mzTabVersions, @Nullable String jmztabmVersion,
-        boolean available) {
+        boolean available, boolean htmlReport) {
 
     }
 
@@ -100,7 +101,8 @@ public class AppInfoApiController {
         List<EngineDto> engineDtos = engines.lastKnownInfo().entrySet().stream().map(e -> {
             Optional<EngineInfo> info = e.getValue();
             return new EngineDto(e.getKey(), info.map(EngineInfo::mzTabVersions).orElse(List.of()),
-                info.map(EngineInfo::jmztabmVersion).orElse(null), info.isPresent());
+                info.map(EngineInfo::jmztabmVersion).orElse(null), info.isPresent(),
+                info.map(EngineInfo::htmlReport).orElse(false));
         }).toList();
         return new AppInfoDto(version, buildDate, engineDtos, engines.defaultLine(), unavailableHintUrl,
             retentionDays, maxUploadBytes, customMappingsEnabled, analytics, submissionTemplateUrl, submissionTemplateExampleUrl);

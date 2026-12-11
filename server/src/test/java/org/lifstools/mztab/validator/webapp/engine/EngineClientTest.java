@@ -228,6 +228,85 @@ class EngineClientTest {
     }
 
     @Test
+    void htmlReportSendsFileAndJsonMessagesAndWritesTarget() throws Exception {
+        server.enqueue(new MockResponse().setHeader("Content-Type", "text/html;charset=UTF-8")
+            .setBody("<html>report</html>"));
+        Path target = tmp.resolve("report.html");
+        Path result = client(Duration.ofSeconds(5)).htmlReport(file("MTD\tx\ty\n"),
+            java.util.List.of(org.lifstools.mztab.validator.engine.api.ValidationMessage.error("bad")),
+            "a b.mztab", target);
+        assertEquals(target, result);
+        assertEquals("<html>report</html>", Files.readString(target));
+        RecordedRequest request = server.takeRequest();
+        assertEquals("POST", request.getMethod());
+        assertEquals("/engine/v1/reports/html?fileName=a%20b.mztab", request.getPath());
+        String body = request.getBody().readUtf8();
+        assertTrue(body.contains("name=\"file\""), body);
+        assertTrue(body.contains("MTD\tx\ty"), body);
+        String messages = body.substring(body.indexOf("name=\"messages\""));
+        assertTrue(messages.substring(0, messages.indexOf("\r\n\r\n")).contains("Content-Type: application/json"),
+            messages);
+        assertTrue(messages.contains("\"bad\""), messages);
+    }
+
+    @Test
+    void htmlReportWithoutFileNameSendsNoQuery() throws Exception {
+        server.enqueue(new MockResponse().setBody("<html/>"));
+        client(Duration.ofSeconds(5)).htmlReport(file("x"), java.util.List.of(), null, tmp.resolve("r.html"));
+        assertEquals("/engine/v1/reports/html", server.takeRequest().getPath());
+    }
+
+    @Test
+    void htmlReportNotImplementedMapsToUnavailableWithTheLine() throws Exception {
+        server.enqueue(new MockResponse().setResponseCode(501).setHeader("Content-Type", "application/json")
+            .setBody("{\"code\":\"html_report_unavailable\",\"message\":\"no\"}"));
+        Path target = tmp.resolve("never.html");
+        HtmlReportUnavailableException e = assertThrows(HtmlReportUnavailableException.class,
+            () -> client(Duration.ofSeconds(5)).htmlReport(file("x"), java.util.List.of(), "f", target));
+        assertEquals("2.0", e.line());
+        assertFalse(Files.exists(target));
+    }
+
+    @Test
+    void aSlowReportIsATimeoutNotAnUnavailableEngine() throws Exception {
+        server.enqueue(new MockResponse().setBody("late").setHeadersDelay(3, TimeUnit.SECONDS));
+        Path target = tmp.resolve("never.html");
+        ReportTimeoutException e = assertThrows(ReportTimeoutException.class,
+            () -> client(Duration.ofSeconds(1)).htmlReport(file("x"), java.util.List.of(), "f", target));
+        assertEquals("2.0", e.line());
+        assertFalse(Files.exists(target));
+    }
+
+    @Test
+    void aConnectTimeoutIsNotASlowReport() {
+        var connect = new java.net.http.HttpConnectTimeoutException("connect timed out");
+        assertFalse(EngineClient.isTimeout(new java.io.IOException("wrapped", connect)));
+        assertTrue(EngineClient.isTimeout(new java.io.IOException("wrapped",
+            new java.net.http.HttpTimeoutException("request timed out"))));
+        assertTrue(EngineClient.isTimeout(new java.net.SocketTimeoutException("read")));
+    }
+
+    @Test
+    void aConnectTimeoutOnTheReportStaysUnavailable() throws Exception {
+        // a connection refused is the same path as a connect timeout: ResourceAccessException without a read timeout
+        EngineClient c = new EngineClient("2.0", java.net.URI.create("http://127.0.0.1:1/"), Duration.ofSeconds(1),
+            Duration.ofSeconds(5));
+        assertThrows(EngineUnavailableException.class,
+            () -> c.htmlReport(file("x"), java.util.List.of(), "f", tmp.resolve("never.html")));
+    }
+
+    @Test
+    void anotherNotImplementedIsNotTheMissingReport() throws Exception {
+        server.enqueue(new MockResponse().setResponseCode(501).setBody("<html>proxy</html>"));
+        server.enqueue(new MockResponse().setResponseCode(501).setHeader("Content-Type", "application/json")
+            .setBody("{\"code\":\"internal\",\"message\":\"x\"}"));
+        for (int i = 0; i < 2; i++) {
+            assertThrows(EngineUnavailableException.class, () -> client(Duration.ofSeconds(5)).htmlReport(file("x"),
+                java.util.List.of(), "f", tmp.resolve("never.html")));
+        }
+    }
+
+    @Test
     void unprocessableMapsToRejectionAndLeavesNoTarget() throws Exception {
         server.enqueue(new MockResponse().setResponseCode(422).setHeader("Content-Type", "application/json").setBody(
             "[{\"code\":\"Error-1\",\"category\":\"format\",\"message_type\":\"error\",\"message\":\"bad\","

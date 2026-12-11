@@ -10,6 +10,9 @@ export function pageTitle(path: string): string {
   if (path.startsWith('/docs')) {
     return `mzTab-M Validator · ${docsTitle(path) ?? 'Not found'}`;
   }
+  if (path === '/result/:id/report') {
+    return 'mzTab-M Validator · HTML report';
+  }
   if (path.startsWith('/result/') || path.startsWith('/validate/')) {
     return 'mzTab-M Validator · Result';
   }

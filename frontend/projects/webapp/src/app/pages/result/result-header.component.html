@@ -38,6 +38,11 @@
       <button mat-stroked-button type="button" [matMenuTriggerFor]="reportMenu">
         Download report
       </button>
+      @if (htmlReport()) {
+        <a mat-stroked-button data-testid="view-html-report" [routerLink]="['/result', record().id, 'report']"
+          >View HTML report</a
+        >
+      }
       <a
         mat-stroked-button
         data-testid="resolution-report"
@@ -47,6 +52,9 @@
       <mat-menu #reportMenu="matMenu">
         <a mat-menu-item [attr.href]="reportBase() + '?format=csv'">CSV</a>
         <a mat-menu-item [attr.href]="reportBase() + '?format=json'">JSON</a>
+        @if (htmlReport()) {
+          <a mat-menu-item [attr.href]="reportBase() + '?format=html'">HTML report</a>
+        }
       </mat-menu>
     }
     <button mat-stroked-button type="button" class="danger" [disabled]="deleting()" (click)="deleteRequested.emit()">

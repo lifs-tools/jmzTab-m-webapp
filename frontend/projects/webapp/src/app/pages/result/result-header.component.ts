@@ -1,12 +1,14 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 
 import { ValidationRecord } from '../../api/models/validation-record';
+import { AppInfoStore } from '../../core/app-info.store';
 import { canFix } from '../../core/fixable';
+import { htmlReportAvailable } from '../../core/html-report';
 
 const LEVELS = { INFO: 'Info', WARN: 'Warning', ERROR: 'Error' } as const;
 
@@ -19,6 +21,8 @@ const LEVELS = { INFO: 'Info', WARN: 'Warning', ERROR: 'Error' } as const;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResultHeaderComponent {
+  private readonly appInfo = inject(AppInfoStore);
+
   readonly record = input.required<ValidationRecord>();
   readonly deleting = input(false);
   readonly deleteRequested = output<void>();
@@ -43,4 +47,6 @@ export class ResultHeaderComponent {
   protected readonly fixable = computed(() => canFix(this.record()));
   /** Relative to `<base href>`, so it works under any servlet context path. */
   protected readonly reportBase = computed(() => `rest/v2/validations/${this.record().id}/report`);
+  /** The jmzTab-m HTML report: finished, and the engine of the file's line renders it. */
+  protected readonly htmlReport = computed(() => htmlReportAvailable(this.record(), this.appInfo.info()));
 }

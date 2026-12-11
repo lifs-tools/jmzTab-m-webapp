@@ -24,6 +24,7 @@ import java.util.concurrent.RejectedExecutionException;
 import org.lifstools.mztab.validator.webapp.engine.EngineBusyException;
 import org.lifstools.mztab.validator.webapp.engine.EngineMessages;
 import org.lifstools.mztab.validator.webapp.engine.EngineUnavailableException;
+import org.lifstools.mztab.validator.webapp.engine.ReportTimeoutException;
 import org.lifstools.mztab.validator.webapp.service.validation.SynchronousLimiter;
 import org.lifstools.mztab2.server.api.ConvertApiController;
 import org.lifstools.mztab2.server.api.ValidateApiController;
@@ -99,6 +100,7 @@ public class RestErrorAdvice extends ResponseEntityExceptionHandler {
 
     /** The message of a 503 for a run that found the background queue full. */
     static final String QUEUE_FULL = "Too many files are being checked. Please try again in a moment.";
+    static final String REPORT_TIMEOUT = "The report took too long to build.";
 
     /** When a client may retry a request that found no free slot. */
     static final String RETRY_AFTER_SECONDS = "5";
@@ -189,6 +191,14 @@ public class RestErrorAdvice extends ResponseEntityExceptionHandler {
         log.warn("{} {}: the engine for mzTab-M {} is unavailable: {}", request.getMethod(), request.getRequestURI(),
             e.line(), e.getCause() == null ? e.getMessage() : e.getCause().toString());
         return respond(HttpStatus.SERVICE_UNAVAILABLE, EngineMessages.unavailable(e.line()), request);
+    }
+
+    /** The engine is up but did not write the report within the job timeout. */
+    @ExceptionHandler(ReportTimeoutException.class)
+    public ResponseEntity<ErrorResponse> reportTimeout(ReportTimeoutException e, HttpServletRequest request) {
+        log.warn("{} {}: the engine for mzTab-M {} timed out writing the report: {}", request.getMethod(),
+            request.getRequestURI(), e.line(), e.getCause() == null ? e.getMessage() : e.getCause().toString());
+        return respond(HttpStatus.GATEWAY_TIMEOUT, REPORT_TIMEOUT, request);
     }
 
     /** A working copy locked by another change past the busy timeout: retry, as for a busy engine. */
