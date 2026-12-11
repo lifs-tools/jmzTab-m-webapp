@@ -1730,7 +1730,6 @@ components:
       type: object
       required:
         - name
-        - value
       properties:
         id:
           type: integer
@@ -1900,7 +1899,6 @@ components:
       type: object
       required:
         - ms_run
-        - reference
       description: >
         Reference to a spectrum in a spectrum file, for example a fragmentation
         spectrum has been used to support the identification. If a separate
@@ -1923,8 +1921,9 @@ components:
           $ref: "#/components/schemas/MsRun"
         reference:
           description: >
-            The (vendor-dependendent) reference string to the actual mass
-            spectrum.
+            The (vendor-dependent) reference string to the actual mass
+            spectrum, or null when the spectra_ref names only the ms_run,
+            i.e. when no spectrum was used for the identification.
           type: string
     StringList:
       type: array
@@ -1964,7 +1963,7 @@ components:
         email:
           description: The contact's e-mail address.
           type: string
-          pattern: ^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$
+          pattern: ^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$
         orcid:
           description: The contact's orcid id, without https prefix.
           type: string
@@ -2116,9 +2115,12 @@ components:
           type: string
           description: The msRun's name.
         location:
-          type: string
+          type: [string, "null"]
           format: uri
-          description: The msRun's location URI.
+          description: >
+            The msRun's location URI, or null if the location is unknown. The
+            property is required: "null" MUST be used when the location is
+            unknown, since ms_run[n] is referenced elsewhere.
         instrument_ref:
           $ref: "#/components/schemas/Instrument"
         format:
@@ -2321,7 +2323,6 @@ components:
       x-class-extra-annotation: '@com.fasterxml.jackson.annotation.JsonIdentityInfo(generator = com.fasterxml.jackson.annotation.ObjectIdGenerators.PropertyGenerator.class, property = "id", scope = Assay.class)'
       type: object
       required:
-        - name
         - ms_run_ref
       properties:
         id:
@@ -2428,7 +2429,6 @@ components:
         - param
         - prefix
         - version
-        - uri
       properties:
         id:
           type: integer
@@ -2530,6 +2530,9 @@ components:
         line_number:
           type: integer
           format: int64
+        cause:
+          type: string
+          description: Plain-language explanation of why the problem is a problem, usually the rule of the specification that it breaks.
         suggestion:
           type: string
           description: Plain-language description of how to fix the problem.

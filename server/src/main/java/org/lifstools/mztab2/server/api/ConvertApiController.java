@@ -75,8 +75,9 @@ public class ConvertApiController {
     }
 
     @Operation(summary = "convertMzTabFile",
-        description = "Converts an mzTab-M file in JSON representation to tab separated mzTab-M. Comments are not "
-        + "written. Unless validate is false, the written file is parsed again, and its errors are reported with "
+        description = "Converts an mzTab-M file in JSON representation to tab separated mzTab-M. Comments are "
+        + "written as COM lines at the top of the file, since the model does not record where they were. Unless "
+        + "validate is false, the written file is parsed again, and its errors are reported with "
         + "422; their line numbers refer to the written file. The file's declared mzTab-version decides the model "
         + "the JSON is read with.",
         requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(

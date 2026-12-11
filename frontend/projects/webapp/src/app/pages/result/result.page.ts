@@ -129,6 +129,8 @@ export class ResultPage {
 
   protected readonly view = signal<View>('loading');
   protected readonly record = signal<ValidationRecord | undefined>(undefined);
+  /** The mzTab-M line of the validated file, e.g. 2.0, for the guidance's links to the validator messages. */
+  protected readonly recordLine = computed(() => lineOf(this.record()?.mzTabVersion));
   protected readonly deleteError = signal<string | null>(null);
   protected readonly active = signal<TabId>('messages');
   protected readonly running = computed(() => {

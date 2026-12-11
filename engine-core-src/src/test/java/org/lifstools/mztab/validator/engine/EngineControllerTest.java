@@ -469,7 +469,8 @@ class EngineControllerTest extends EngineContextTest {
             .andExpect(content().contentTypeCompatibleWith("text/tab-separated-values"))
             .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
-        assertThat(tsv).startsWith("MTD\tmzTab-version");
+        assertThat(tsv).as("the comments of the file, at the top").startsWith("COM\t");
+        assertThat(Fixtures.withoutComments(tsv)).startsWith("MTD\tmzTab-version");
     }
 
     @Test
@@ -502,7 +503,7 @@ class EngineControllerTest extends EngineContextTest {
             .contentType(MediaType.APPLICATION_JSON).content(json))
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(tsv).startsWith("MTD\t").doesNotContain("mzTab-version");
+        assertThat(Fixtures.withoutComments(tsv)).startsWith("MTD\t").doesNotContain("mzTab-version");
 
         String body = mvc.perform(post(JSON_TO_TSV).contentType(MediaType.APPLICATION_JSON).content(json))
             .andExpect(status().isUnprocessableEntity())

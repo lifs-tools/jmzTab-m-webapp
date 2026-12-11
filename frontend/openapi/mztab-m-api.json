@@ -93,7 +93,7 @@
             "$ref" : "#/components/schemas/Sample_2_0"
           }
         },
-        "required" : [ "ms_run_ref", "name" ],
+        "required" : [ "ms_run_ref" ],
         "type" : "object",
         "x-mztab-example" : "MTD\tassay[1]\tfirst assay\nMTD\tassay[1]-custom[1]\t[MS, , Assay operator, Fred Blogs]\nMTD\tassay[1]-external_uri\thttps://www.ebi.ac.uk/metabolights/MTBLS517/files/i_Investigation.txt?STUDYASSAY=a_e04_c18pos.txt\nMTD\tassay[1]-sample_ref\tsample[1]\nMTD\tassay[1]-ms_run_ref\tms_run[1]\n",
         "x-mztab-serialize-by-id" : "true"
@@ -152,7 +152,7 @@
             "$ref" : "#/components/schemas/Sample_2_1"
           }
         },
-        "required" : [ "ms_run_ref", "name" ],
+        "required" : [ "ms_run_ref" ],
         "type" : "object",
         "x-mztab-example" : "MTD\tassay[1]\tfirst assay\nMTD\tassay[1]-custom[1]\t[MS, , Assay operator, Fred Blogs]\nMTD\tassay[1]-external_uri\thttps://www.ebi.ac.uk/metabolights/MTBLS517/files/i_Investigation.txt?STUDYASSAY=a_e04_c18pos.txt\nMTD\tassay[1]-sample_ref\tsample[1]\nMTD\tassay[1]-ms_run_ref\tms_run[1]\nMTD\tassay[1]-protocol_refs\tprotocol[1]|protocol[2]\nMTD\tassay[1]-parameters\t[, , injection volume, 5 uL]\n",
         "x-mztab-serialize-by-id" : "true"
@@ -218,6 +218,17 @@
         "type" : "object",
         "x-mztab-example" : "MTD\tcv[1]-label\tMS\nMTD\tcv[1]-full_name\tPSI-MS controlled vocabulary\nMTD\tcv[1]-version\t4.1.11\nMTD\tcv[1]-uri\thttps://raw.githubusercontent.com/HUPO-PSI/psi-ms-CV/master/psi-ms.obo\n",
         "x-mztab-serialize-by-id" : "true"
+      },
+      "CodeProblem" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
       },
       "ColumnParameterMapping_2_0" : {
         "description" : "Defines the used unit for a column in the mzTab-M file. The format of the value has to be \\{column name}=\\{Parameter defining the unit}. This field MUST NOT be used to define a unit for quantification columns. The unit used for small molecule quantification values MUST be set in small_molecule-quantification_unit.",
@@ -298,7 +309,7 @@
           },
           "email" : {
             "description" : "The contact's e-mail address.",
-            "pattern" : "^\\w+([\\.-]?\\w+)*@\\w+([\\.-]?\\w+)*(\\.\\w{2,3})+$",
+            "pattern" : "^[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+$",
             "type" : "string"
           },
           "id" : {
@@ -377,7 +388,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "param", "prefix", "uri", "version" ],
+        "required" : [ "param", "prefix", "version" ],
         "type" : "object",
         "x-mztab-example" : "MTD\tdatabase[1]\t[MIRIAM, MIR:00100079, HMDB, ]\nMTD\tdatabase[1]-prefix\thmdb\nMTD\tdatabase[1]-version\t3.6\nMTD\tdatabase[1]-uri\thttps://www.hmdb.ca\nMTD\tdatabase[2]\t[,, \"de novo\", ]\nMTD\tdatabase[2]-prefix\tdn\nMTD\tdatabase[2]-version\tUnknown\nMTD\tdatabase[2]-uri\tnull\nMTD\tdatabase[3]\t[,, \"no database\", null ]\nMTD\tdatabase[3]-prefix\tnull\nMTD\tdatabase[3]-version\tUnknown\nMTD\tdatabase[3]-uri\tnull\n",
         "x-mztab-serialize-by-id" : "true"
@@ -408,7 +419,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "param", "prefix", "uri", "version" ],
+        "required" : [ "param", "prefix", "version" ],
         "type" : "object",
         "x-mztab-example" : "MTD\tdatabase[1]\t[MIRIAM, MIR:00100079, HMDB, ]\nMTD\tdatabase[1]-prefix\thmdb\nMTD\tdatabase[1]-version\t3.6\nMTD\tdatabase[1]-uri\thttps://www.hmdb.ca\nMTD\tdatabase[2]\t[,, \"de novo\", ]\nMTD\tdatabase[2]-prefix\tdn\nMTD\tdatabase[2]-version\tUnknown\nMTD\tdatabase[2]-uri\tnull\nMTD\tdatabase[3]\t[,, \"no database\", null ]\nMTD\tdatabase[3]-prefix\tnull\nMTD\tdatabase[3]-version\tUnknown\nMTD\tdatabase[3]-uri\tnull\n",
         "x-mztab-serialize-by-id" : "true"
@@ -1052,6 +1063,23 @@
         },
         "type" : "object"
       },
+      "LineCodes" : {
+        "properties" : {
+          "codes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ValidatorCode"
+            },
+            "type" : "array"
+          },
+          "line" : {
+            "type" : "string"
+          },
+          "validator" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "MergeColumns" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/EditOperation"
@@ -1660,9 +1688,9 @@
             "$ref" : "#/components/schemas/Instrument_2_0"
           },
           "location" : {
-            "description" : "The msRun's location URI.",
+            "description" : "The msRun's location URI, or null if the location is unknown. The property is required: \"null\" MUST be used when the location is unknown, since ms_run[n] is referenced elsewhere.\n",
             "format" : "uri",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "name" : {
             "description" : "The msRun's name.",
@@ -1926,7 +1954,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "name", "value" ],
+        "required" : [ "name" ],
         "type" : "object",
         "x-mztab-example" : "[MS, MS:1001477, SpectraST,]\n[,,A user parameter, The value]\n"
       },
@@ -1954,7 +1982,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "name", "value" ],
+        "required" : [ "name" ],
         "type" : "object",
         "x-mztab-example" : "[MS, MS:1001477, SpectraST,]\n[,,A user parameter, The value]\n"
       },
@@ -3308,11 +3336,11 @@
             "$ref" : "#/components/schemas/MsRun_2_0"
           },
           "reference" : {
-            "description" : "The (vendor-dependendent) reference string to the actual mass spectrum.\n",
+            "description" : "The (vendor-dependent) reference string to the actual mass spectrum, or null when the spectra_ref names only the ms_run, i.e. when no spectrum was used for the identification.\n",
             "type" : "string"
           }
         },
-        "required" : [ "ms_run", "reference" ],
+        "required" : [ "ms_run" ],
         "type" : "object",
         "x-mztab-example" : "SEH\tSME_ID\t…\tspectra_ref\t…\nSME\t1\t\t\tms_run[1]:index=5\t…\n"
       },
@@ -3956,6 +3984,42 @@
         },
         "type" : "object"
       },
+      "ValidatorCode" : {
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "cause" : {
+            "type" : "string"
+          },
+          "code" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fix" : {
+            "type" : "string"
+          },
+          "keyword" : {
+            "type" : "string"
+          },
+          "level" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "problems" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CodeProblem"
+            },
+            "type" : "array"
+          },
+          "typeCode" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "WorkingCopyInfo" : {
         "properties" : {
           "canRedo" : {
@@ -4113,7 +4177,7 @@
     },
     "/rest/v2/convert" : {
       "post" : {
-        "description" : "Converts an mzTab-M file in JSON representation to tab separated mzTab-M. Comments are not written. Unless validate is false, the written file is parsed again, and its errors are reported with 422; their line numbers refer to the written file. The file's declared mzTab-version decides the model the JSON is read with.",
+        "description" : "Converts an mzTab-M file in JSON representation to tab separated mzTab-M. Comments are written as COM lines at the top of the file, since the model does not record where they were. Unless validate is false, the written file is parsed again, and its errors are reported with 422; their line numbers refer to the written file. The file's declared mzTab-version decides the model the JSON is read with.",
         "operationId" : "convertMzTabFile",
         "parameters" : [ {
           "description" : "Whether to parse the written file again and report its errors.",
@@ -4270,6 +4334,28 @@
         },
         "summary" : "convertPlainMzTabFile",
         "tags" : [ "convert" ]
+      }
+    },
+    "/rest/v2/error-codes" : {
+      "get" : {
+        "operationId" : "listErrorCodes",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LineCodes"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Lists every code the validator of each mzTab-M line reports, with jmzTab-m's message, cause and fix, and the common problems that explain it",
+        "tags" : [ "guidance" ]
       }
     },
     "/rest/v2/examples" : {

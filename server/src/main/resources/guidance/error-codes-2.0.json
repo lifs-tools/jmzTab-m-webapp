@@ -1,473 +1,1105 @@
 [ {
   "code" : 1000,
   "level" : "Error",
-  "keyword" : "LinePrefix"
+  "keyword" : "LinePrefix",
+  "category" : "Format",
+  "message" : "\"{0}\" MUST start with [MTD, SMH, SML, SFH, SMF, SEH, SME, COM]",
+  "cause" : "Every line in an mzTab file MUST start with a three letter code identifying the type of line delimited by a Tab character. The three letter codes are as follows [MTD, SMH, SML, SFH, SMF, SEH, SME, COM]",
+  "fix" : "Start the line \"{0}\" with one of the line codes MTD, SMH, SML, SFH, SMF, SEH, SME or COM, followed by a tab character."
 }, {
   "code" : 1001,
   "level" : "Error",
-  "keyword" : "CountMatch"
+  "keyword" : "CountMatch",
+  "category" : "Format",
+  "message" : "The number of Data line items is \"{0}\", whereas the number of header line items count is \"{1}\". They MUST be the same.",
+  "cause" : "The number of Data line items does not match with the number of Header line items. Normally, the user has not used the Unicode Horizontal Tab character (Unicode codepoint 0009) as the column delimiter, there is a file encoding error, or the user has not provided the definition of optional columns in the header line.",
+  "fix" : "Make the row have exactly as many tab-separated values as the header line has columns."
 }, {
   "code" : 1002,
   "level" : "Error",
-  "keyword" : "IndexedElement"
+  "keyword" : "IndexedElement",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" is not a valid element name, which is given by indicating the number in square brackets.",
+  "cause" : "Indexed element structure like: element_name[id]-element_property. \"[id]\" and \"-element_property\" are optional.",
+  "fix" : "Write each element in \"{0}\" as element_name[id] with a positive whole number as id, for example assay[1]; \"{1}\" is not valid. Separate several elements with \"|\", for example assay[1]|assay[2]."
 }, {
   "code" : 1003,
   "level" : "Error",
-  "keyword" : "AbundanceColumn"
+  "keyword" : "AbundanceColumn",
+  "category" : "Format",
+  "message" : "Optional Column \"{0}\" is not a valid abundance column format.",
+  "cause" : "Only small molecule summary and feature sections can have abundance columns. The provided column name is not correct.",
+  "fix" : "Rename the column \"{0}\" to a valid abundance column such as abundance_assay[1], abundance_study_variable[1] or abundance_variation_study_variable[1]; only the small molecule summary and feature tables have abundance columns."
 }, {
   "code" : 1004,
   "level" : "Error",
-  "keyword" : "StableColumn"
+  "keyword" : "StableColumn",
+  "category" : "Format",
+  "message" : "Mandatory column \"{0}\" is required on the header line.",
+  "cause" : "Check the mandatory columns (e.g. header name). All column labels and field names are case-sensitive. The column delimiter is the Unicode Horizontal Tab character.",
+  "fix" : "Add the required column \"{0}\" to the header line. Column names are case-sensitive and separated by tabs."
 }, {
   "code" : 1005,
   "level" : "Error",
-  "keyword" : "MsRunOptionalColumn"
+  "keyword" : "MsRunOptionalColumn",
+  "category" : "Format",
+  "message" : "DEPRECATED: Optional column headers \"{0}\" are not allowed to be displayed in \"{1}\" line.",
+  "cause" : "DEPRECATED: Only following ms_run optional columns allowed to be displayed in the header line: Protein header optional columns num_psms_ms_run[1-n], num_peptides_distinct_ms_run[1-n], num_peptides_unique_ms_run[1-n], Peptide header optional column search_engine_score_ms_run[1-n] and Small molecule optional column search_engine_score_ms_run[1-n].",
+  "fix" : "Remove the ms_run column \"{0}\" from the \"{1}\" header line; it is not allowed there."
 }, {
   "code" : 1007,
   "level" : "Error",
-  "keyword" : "OptionalCVParamColumn"
+  "keyword" : "OptionalCVParamColumn",
+  "category" : "Format",
+  "message" : "Optional CV parameter column headers \"{0}\" format is not correct.",
+  "cause" : "Optional column headers MUST start with the prefix \"opt_\". Column names MUST only contain the following characters: 'A'-'Z', 'a'-'z', '0'-'9', '_', '-', '[', ']', and ':'. CV parameter accessions MAY be used for optional columns following the format: opt_cv_{accession}_{parameter name}. {parameter_name} can not set to 'null'. Spaces within the parameter's name MUST be replaced by '_'.  This is an optional column, and MAY be added at the right of the table.",
+  "fix" : "Rename the optional column \"{0}\" so that it starts with \"opt_\" and uses only letters, digits and the characters _ - [ ] and :. For a CV term use opt_cv_ followed by the accession and the name, with spaces in the name replaced by \"_\"."
 }, {
   "code" : 1008,
   "level" : "Error",
-  "keyword" : "MTDLine"
+  "keyword" : "MTDLine",
+  "category" : "Format",
+  "message" : "\"{0}\" should have three parts, which are split by a Tab char.",
+  "cause" : "MTD line including three parts, which are split by a Tab char. \"MTD\t{defineLabel}\t{valueLabel}\". Each of them should not be empty.",
+  "fix" : "Write the metadata line \"{0}\" with exactly three non-empty parts separated by tabs: MTD, the key, and the value."
 }, {
   "code" : 1009,
   "level" : "Error",
-  "keyword" : "MTDDefineLabel"
+  "keyword" : "MTDDefineLabel",
+  "category" : "Format",
+  "message" : "Metadata define label \"{0}\" can not be recognized.",
+  "cause" : "MTD defineLabel should include \"{element}([{id}])-{property}\", which is split by \"-\" char.",
+  "fix" : "Replace the metadata key \"{0}\" with a key from the specification, written as element[id]-property (for example sample[1]-description) or as a plain field name such as title."
 }, {
   "code" : 1010,
   "level" : "Error",
-  "keyword" : "MZTabMode"
+  "keyword" : "MZTabMode",
+  "category" : "Format",
+  "message" : "DEPRECATED: \"{0}\" value \"{1}\" should be 'Complete' or 'Summary'.",
+  "cause" : "DEPRECATED: The results included in an mzTab file can be reported in two ways: 'Complete' (when results for each assay/replicate are included) and 'Summary', when only the most representative results are reported.",
+  "fix" : "Set \"{0}\" to Complete or Summary instead of \"{1}\"."
 }, {
   "code" : 1011,
   "level" : "Error",
-  "keyword" : "MZTabType"
+  "keyword" : "MZTabType",
+  "category" : "Format",
+  "message" : "DEPRECATED: \"{0}\" value \"{1}\" should be 'Identification' or 'Quantification'.",
+  "cause" : "DEPRECATED: The results included in an mzTab file MUST be flagged as 'Identification' or 'Quantification'  - the latter encompassing approaches that are quantification only or quantification and identification.",
+  "fix" : "Set \"{0}\" to Identification or Quantification instead of \"{1}\"."
 }, {
   "code" : 1012,
   "level" : "Error",
-  "keyword" : "Param"
+  "keyword" : "Param",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" is not a valid parameter. A parameter has the four fields [CV label, accession, name, value] and a name; put a name or value that contains commas in double quotes, e.g. [, , \"a, b\", ].",
+  "cause" : "Parameters are always reported as [CV label, accession, name, value]. Any field that is not available MUST be left empty, except 'name'. mzTab makes use of CV parameters. As mzTab is expected to be used in several experimental environments where parameters might not yet be available for the generated scores etc., all parameters can either be reported as CV parameters, or by user parameters that only contain a name and a value. In the case when the name of the param contains commas, quotes MUST be added to avoid problems with the parsing: [label, accession, \"first part of the param name , second part of the name\", value].",
+  "fix" : "Write the value of \"{0}\" as a parameter in the form [CV label, accession, name, value]. The name is required; leave other unavailable fields empty, and put quotes around a name that contains commas."
 }, {
   "code" : 1013,
   "level" : "Error",
-  "keyword" : "ParamList"
+  "keyword" : "ParamList",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" is not a valid list of parameters. Separate the parameters with \"|\"; each has the four fields [CV label, accession, name, value] and a name; put a name or value that contains commas in double quotes.",
+  "cause" : "If multiple parameters are given for a given step, these should be separated by a \"|\". Parameters are always reported as [CV label, accession, name, value].",
+  "fix" : "Write the value of \"{0}\" as parameters in the form [CV label, accession, name, value], and separate several parameters with \"|\"."
 }, {
   "code" : 1014,
   "level" : "Error",
-  "keyword" : "Publication"
+  "keyword" : "Publication",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" is not a valid publication.",
+  "cause" : "PubMed ids must be prefixed by \"pubmed:\", DOIs by \"doi:\". Multiple identifiers MUST be separated by \"|\". For example: \"MTD  publication[1]  pubmed:21063943|doi:10.1007/978-1-60761-987-1_6\".",
+  "fix" : "Correct the publication in \"{0}\": give PubMed ids as pubmed:<id> and DOIs as doi:<doi>, and separate several identifiers with \"|\"."
 }, {
   "code" : 1015,
   "level" : "Error",
-  "keyword" : "URI"
+  "keyword" : "URI",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" is not a valid URI.",
+  "cause" : "Location of the external resource or data file. For example: \"file://C:path\tomy\file\" or \"ftp://ftp.ebi.ac.uk/path/to/file\"",
+  "fix" : "Replace the value of \"{0}\" with a valid URI, for example ftp://ftp.ebi.ac.uk/path/to/file."
 }, {
   "code" : 1016,
   "level" : "Error",
-  "keyword" : "URL"
+  "keyword" : "URL",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" is not a valid URL.",
+  "cause" : "Location of the external resource or data file. For example: \"file://C:path\tomy\file\" or \"ftp://ftp.ebi.ac.uk/path/to/file\"",
+  "fix" : "Replace the value of \"{0}\" with a valid URL, for example ftp://ftp.ebi.ac.uk/path/to/file."
 }, {
   "code" : 1017,
   "level" : "Error",
-  "keyword" : "Email"
+  "keyword" : "Email",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" is not a valid e-mail address.",
+  "cause" : "A e-mail like userName@serverName",
+  "fix" : "Replace the value of \"{0}\" with an e-mail address of the form name@server."
 }, {
   "code" : 1018,
   "level" : "Error",
-  "keyword" : "Integer"
+  "keyword" : "Integer",
+  "category" : "Format",
+  "message" : "Column \"{0}\" value \"{1}\" is not a valid Integer value.",
+  "cause" : "This is not an Integer. Thousand separators MUST NOT be used in mzTab files. If ratios are included and the denominator is zero, the \"INF\" value MUST be used. If the result leads to calculation errors (for example 0/0), this MUST be reported as \"not a number\" (\"NaN\").",
+  "fix" : "Replace \"{1}\" in column \"{0}\" with a whole number, written without decimals or thousand separators."
 }, {
   "code" : 1019,
   "level" : "Error",
-  "keyword" : "Double"
+  "keyword" : "Double",
+  "category" : "Format",
+  "message" : "Column \"{0}\" value \"{1}\" is not a valid Double value.",
+  "cause" : "In mzTab files the dot (\".\") MUST be used as decimal separator. Thousand separators MUST NOT be used in mzTab files. If ratios are included and the denominator is zero, the \"INF\" value MUST be used. If the result leads to calculation errors (for example 0/0), this MUST be reported as \"not a number\" (\"NaN\").",
+  "fix" : "Replace \"{1}\" in column \"{0}\" with a number that uses a dot as decimal separator and no thousand separators; INF and NaN are also allowed."
 }, {
   "code" : 1020,
   "level" : "Error",
-  "keyword" : "Reliability"
+  "keyword" : "Reliability",
+  "category" : "Format",
+  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" is not a valid Reliability value. The value should be 1..3",
+  "cause" : "DEPRECATED: The reliability of the given protein identification. This must be supplied by the resource and has to be one of the following values:  1: high reliability; 2: medium reliability; 3: poor reliability.",
+  "fix" : "Set column \"{0}\" to 1, 2 or 3 instead of \"{1}\"."
 }, {
   "code" : 1021,
   "level" : "Error",
-  "keyword" : "StringList"
+  "keyword" : "StringList",
+  "category" : "Format",
+  "message" : "Column \"{0}\" value \"{1}\" is not valid string list. The split char is \"{2}\"",
+  "cause" : "If multiple String, they must be split using a char.",
+  "fix" : "Separate the items in column \"{0}\" with \"{2}\"; \"{1}\" is not a valid list."
 }, {
   "code" : 1022,
   "level" : "Error",
-  "keyword" : "DoubleList"
+  "keyword" : "DoubleList",
+  "category" : "Format",
+  "message" : "Column \"{0}\" value \"{1}\" is not a valid list of Doubles. The split char is \"{2}\"",
+  "cause" : "If multiple Double using a split char.",
+  "fix" : "Write column \"{0}\" as numbers separated by \"{2}\", using a dot as decimal separator; \"{1}\" is not a valid list."
 }, {
   "code" : 1023,
   "level" : "Error",
-  "keyword" : "ModificationList"
+  "keyword" : "ModificationList",
+  "category" : "Format",
+  "message" : "Column \"{0}\" value \"{1}\" is not a valid modification list.",
+  "cause" : "A comma delimited list of modifications found in the given protein/peptide/small molecule. Modifications or substitutions are modelled using a specific modification object with the following format: {position}{Parameter}-{Modification or Substitution identifier}|{neutral loss}. {position} is optional depending on the section where the modification is reported. {Parameter} is optional. It MAY be used to report a quantity e.g. a probability score associated with the modification or location. {neutral loss} is optional. Neutral losses are reported as cvParams. Neutral losses MAY be associated with certain modifications. In this case the neutral loss is reported after the modification object separated by the '|' character. Otherwise, they are reported in the same way that modification objects are (as separate, comma-separated objects in the modification column).",
+  "fix" : "Write the modifications in column \"{0}\" as a comma-separated list; each entry has the form position-modification identifier, with an optional neutral loss after \"|\"."
 }, {
   "code" : 1024,
   "level" : "Error",
-  "keyword" : "GOTermList"
+  "keyword" : "GOTermList",
+  "category" : "Format",
+  "message" : "Column \"{0}\" value \"{1}\" is not a valid list of GO (Gene Ontology) terms.",
+  "cause" : "A '|'-delimited list of GO accessions for this protein. Each GO accession starts with \"GO:\".",
+  "fix" : "Write column \"{0}\" as a list of GO accessions separated by \"|\", each starting with \"GO:\", for example GO:0008150."
 }, {
   "code" : 1025,
   "level" : "Error",
-  "keyword" : "MZBoolean"
+  "keyword" : "MZBoolean",
+  "category" : "Format",
+  "message" : "Column \"{0}\" value \"{1}\" is not a valid Boolean (0/1).",
+  "cause" : "Boolean (0/1). To report the results of a target-decoy search, decoy identifications MAY be labelled using the optional column \"opt_global_cv_MS:1002217_decoy_peptide\". The value of this column MUST be a Boolean (1/0).",
+  "fix" : "Replace \"{1}\" in column \"{0}\" with 0 or 1."
 }, {
   "code" : 1026,
   "level" : "Error",
-  "keyword" : "SpectraRef"
+  "keyword" : "SpectraRef",
+  "category" : "Format",
+  "message" : "Column \"{0}\" value \"{1}\" is not a valid spectra reference, the ms_run[1-n]-location is not defined in the metadata section, or it is referenced before its definition.",
+  "cause" : "The reference must be specified in the format ms_run[1-n]:{SPECTRA_REF}. Multiple spectra MUST be referenced using a '|' delimited list.",
+  "fix" : "Write column \"{0}\" as ms_run[n]:spectra_reference, separate several references with \"|\", and define the ms_run[n]-location in the metadata section first."
 }, {
   "code" : 1027,
   "level" : "Error",
-  "keyword" : "CHEMMODSAccession"
+  "keyword" : "CHEMMODSAccession",
+  "category" : "Format",
+  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" is not a valid CHEMMOD accession format.",
+  "cause" : "DEPRECATED: CHEMMODS have the format CHEMMOD:+/-{chemical formula or m/z delta}. Valid CHEMMODS are for example \"CHEMMOD:+NH4\" or \"CHEMMOD:-10.1098\". Mass deltas MUST NOT be used for CHEMMODs if the delta can be expressed through a known chemical formula.",
+  "fix" : "Write \"{1}\" in column \"{0}\" as CHEMMOD:+formula or CHEMMOD:-formula, for example CHEMMOD:+NH4."
 }, {
   "code" : 1028,
   "level" : "Warn",
-  "keyword" : "Sequence"
+  "keyword" : "Sequence",
+  "category" : "Format",
+  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" do not use CV parameters.",
+  "cause" : "DEPRECATED: A \"|\" delimited list of search engine score(s), Scores SHOULD be reported using CV parameters whenever possible.",
+  "fix" : "Report the search engine scores in column \"{0}\" as CV parameters, separated by \"|\"."
 }, {
   "code" : 1029,
   "level" : "Error",
-  "keyword" : "ColUnit"
+  "keyword" : "ColUnit",
+  "category" : "Format",
+  "message" : "Metadata value label \"{0}\" column name \"{1}\" cannot be found in the list of stable column names in header for section \"{3}\".",
+  "cause" : "The format of the column label should be {column name}={Parameter defining the unit}. {Parameter defining the unit}, where Parameter has the format of a Param.",
+  "fix" : "Correct the column name \"{1}\" in the metadata line \"{0}\" so that it names a column of the header of the \"{2}\" section."
 }, {
   "code" : 1031,
   "level" : "Error",
-  "keyword" : "MZTabVersion"
+  "keyword" : "MZTabVersion",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" should be at least \"2.0.0-M\".",
+  "cause" : "This version of the parser only supports mzTab for metabolomics documents of version 2.0.0-M or higher. The suffix MUST be \"-M\" for mzTab for metabolomics (mzTab-M).",
+  "fix" : "Set \"{0}\" to a version of at least 2.0.0-M, e.g. 2.0.0-M."
 }, {
   "code" : 1032,
   "level" : "Error",
-  "keyword" : "MZTabId"
+  "keyword" : "MZTabId",
+  "category" : "Format",
+  "message" : "mzTab-ID is must not be null or empty.",
+  "cause" : "The ID of the mzTab file, this could be supplied by the repository from which it is downloaded or a local identifier from the lab producing the file. It is not intended to be a globally unique ID but carry some locally useful meaning.",
+  "fix" : "Give the mzTab-ID metadata line a non-empty value, such as an identifier from your repository or laboratory."
 }, {
   "code" : 1033,
   "level" : "Error",
-  "keyword" : "IntegerList"
+  "keyword" : "IntegerList",
+  "category" : "Format",
+  "message" : "Column \"{0}\" value \"{1}\" is not valid integer list. The split char is \"{2}\"",
+  "cause" : "If multiple integers, they must be split using a char.",
+  "fix" : "Write column \"{0}\" as whole numbers separated by \"{2}\"; \"{1}\" is not a valid list."
 }, {
   "code" : 1034,
   "level" : "Error",
-  "keyword" : "RegexMismatch"
+  "keyword" : "RegexMismatch",
+  "category" : "Format",
+  "message" : "Column \"{0}\" value \"{1}\" at index \"{2}\" must match the required regular expression \"{3}\".",
+  "cause" : "Elements like adduct_ions must match the regular expression defined for them in the specification.",
+  "fix" : "Change item {2} of \"{0}\" (currently \"{1}\") so that it matches the regular expression {3}."
 }, {
   "code" : 1035,
   "level" : "Warn",
-  "keyword" : "ParamAccessionNotNamespaced"
+  "keyword" : "ParamAccessionNotNamespaced",
+  "category" : "Format",
+  "message" : "Column \"{0}\": Non-CV prefixed cvAccession \"{1}\" for term \"{2}\". Should have format <CV_LABEL>:<ACCESSION_NUMBER>, e.g. MS:1001742.",
+  "cause" : "CV parameter accessions should always be prefixed with the CV label to avoid accidental confusion of accession numbers from other CVs.",
+  "fix" : "Prefix the accession \"{1}\" in column \"{0}\" with its CV label, in the form CV_LABEL:ACCESSION_NUMBER, for example MS:1001742."
 }, {
   "code" : 1036,
   "level" : "Error",
-  "keyword" : "InvalidColunitFormat"
+  "keyword" : "InvalidColunitFormat",
+  "category" : "Format",
+  "message" : "Colunit definition \"{0}\" is incorrect: The format of the column label should be {column name}={Parameter defining the unit}. Both values must be non-null.",
+  "cause" : "The format of the column label should be {column name}={Parameter defining the unit}. {Parameter defining the unit}, where Parameter has the format of a Param.",
+  "fix" : "Write the colunit \"{0}\" as column name=[CV label, accession, name, value]; both sides of the \"=\" are required."
 }, {
   "code" : 1037,
   "level" : "Error",
-  "keyword" : "Orcid"
+  "keyword" : "Orcid",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" is not a valid ORCID iD.",
+  "cause" : "An ORCID iD like 0000-0001-2345-6789.",
+  "fix" : "Replace the value of \"{0}\" with an ORCID iD of the form 0000-0001-2345-6789."
 }, {
   "code" : 1038,
   "level" : "Error",
-  "keyword" : "MZTabProfile"
+  "keyword" : "MZTabProfile",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" is not a supported mzTab-profile.",
+  "cause" : "The mzTab-profile MUST be one of \"M\", \"M+S\", \"M+F\", \"M+F+E\" or \"M+S+F+E\".",
+  "fix" : "Set \"{0}\" to one of M, M+S, M+F, M+F+E or M+S+F+E instead of \"{1}\"."
+}, {
+  "code" : 1039,
+  "level" : "Warn",
+  "keyword" : "ParamCvLabelMismatch",
+  "category" : "Format",
+  "message" : "\"{0}\" parameter \"{1}\" has the cv label \"{2}\", but its accession \"{3}\" uses the prefix \"{4}\".",
+  "cause" : "The cv label of a parameter should be the prefix of its accession, e.g. [MS, MS:1001838, SRM quantitation analysis, ]. Some vocabularies import terms of others, e.g. MSIO uses CHMO accessions, so this is a warning.",
+  "fix" : "Use the cv label \"{4}\" (declared as cv[n]-label) for \"{1}\", or correct its accession \"{3}\"."
+}, {
+  "code" : 1040,
+  "level" : "Warn",
+  "keyword" : "URINotAbsolute",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" is not an absolute URI.",
+  "cause" : "URI fields reference external resources and should include a scheme, e.g. https://, ftp:// or file:///.",
+  "fix" : "Replace \"{1}\" in \"{0}\" with an absolute URI, for example file:///data/run1.mzML."
+}, {
+  "code" : 1041,
+  "level" : "Warn",
+  "keyword" : "ValueWhitespace",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" contains whitespace around \"{2}\", which was removed while parsing.",
+  "cause" : "Identifiers such as DOIs, PubMed ids, e-mail addresses, ORCID iDs and spectra references must not contain whitespace.",
+  "fix" : "Remove the whitespace around \"{2}\" in \"{0}\"."
+}, {
+  "code" : 1043,
+  "level" : "Warn",
+  "keyword" : "ChemicalStructureSyntax",
+  "category" : "Format",
+  "message" : "Column \"{0}\" value \"{1}\" at index \"{2}\" is not a valid {3}.",
+  "cause" : "chemical_formula should be a neutral formula in Hill notation, e.g. C42H83NO3; inchi must be a standard InChI starting with \"InChI=1S/\".",
+  "fix" : "Correct item {2} of \"{0}\" (currently \"{1}\") or report it as null."
+}, {
+  "code" : 1044,
+  "level" : "Warn",
+  "keyword" : "DatabasePrefix",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" is not a valid database prefix; it must not contain \":\" or whitespace.",
+  "cause" : "The prefix is written before the \":\" of each database_identifier from this database, e.g. LM in LM:LMSP02010012.",
+  "fix" : "Use a prefix such as LM or HMDB in \"{0}\"; use \"null\" only for \"no database\"."
+}, {
+  "code" : 1045,
+  "level" : "Warn",
+  "keyword" : "TrailingEmptyCells",
+  "category" : "Format",
+  "message" : "The line ends with {0} empty cell(s) after its last column, which were ignored. Later lines of the {1} section with trailing empty cells are not reported.",
+  "cause" : "Tabs after the last value of a line, e.g. from padding all lines of a file to the same width in a spreadsheet, give empty cells that belong to no column.",
+  "fix" : "Remove the tabs after the last value of each line."
+}, {
+  "code" : 1046,
+  "level" : "Error",
+  "keyword" : "LineNotParsed",
+  "category" : "Format",
+  "message" : "The line could not be parsed: {0}",
+  "cause" : "The parser stopped at this line with a message that has no error code of its own; the lines after it were not checked.",
+  "fix" : "Correct the line as the message says. If the line follows the mzTab-M specification, report the message at https://github.com/lifs-tools/jmzTab-m/issues."
+}, {
+  "code" : 1047,
+  "level" : "Warn",
+  "keyword" : "JsonUnknownProperty",
+  "category" : "Format",
+  "message" : "The key \"{0}\" (line {1} of the JSON input) is not part of the mzTab-M model and was ignored, with its value.{2}",
+  "cause" : "The JSON input has a key that the mzTab-M object it is in does not define, e.g. a misspelled key. The key and its value were skipped, e.g. a whole table for small_molecule_summary instead of smallMoleculeSummary. Keys are case-sensitive; tables and objects use camelCase (smallMoleculeSummary), metadata elements the names of the mzTab-M file (mzTab-version, colunit-small_molecule).",
+  "fix" : "Rename \"{0}\" to the key that mzTab-M defines, or remove it if it is not mzTab-M data."
+}, {
+  "code" : 1048,
+  "level" : "Error",
+  "keyword" : "JsonTypeMismatch",
+  "category" : "Format",
+  "message" : "Expected {0}, found {1} (line {2} of the JSON input); the value was ignored.",
+  "cause" : "The JSON input has a value of a type that mzTab-M does not allow here, e.g. a parameter written as the string \"[MS, MS:1000130, positive scan, ]\" instead of an object with cv_label, cv_accession, name and value, or a single object where a list is expected. The value was read as missing, so later messages about this element may follow from it. Every such value of the input is reported, not only the first.",
+  "fix" : "Write the value as {0}, as the mzTab-M JSON schema defines it."
+}, {
+  "code" : 1049,
+  "level" : "Warn",
+  "keyword" : "MTDUnknownKey",
+  "category" : "Format",
+  "message" : "The metadata key \"{0}\" is not defined by mzTab-M; the line was ignored.{1}",
+  "cause" : "The metadata section only has the keys that the mzTab-M specification defines: an element, e.g. sample[1], and one of its properties, e.g. sample[1]-description. A key with another element or property, e.g. a misspelled one or one from another format, is not read into the model, so it is lost when the file is written again. Validation goes on with the next line.",
+  "fix" : "Rename \"{0}\" to the key that mzTab-M defines, or keep its information as a custom parameter: MTD custom[n] [, , name, value]."
+}, {
+  "code" : 1050,
+  "level" : "Warn",
+  "keyword" : "BareIndexReference",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" is a bare number; it was read as \"{2}\".",
+  "cause" : "The mzTab-M field reference gives this reference the type Integer, but its example and other tools write the element that is referenced, e.g. instrument[1]. jmzTab-m reads a bare number n as element[n] and writes the element form.",
+  "fix" : "Write \"{2}\" instead of \"{1}\" in \"{0}\"."
+}, {
+  "code" : 1051,
+  "level" : "Warn",
+  "keyword" : "JoinedReferenceList",
+  "category" : "Format",
+  "message" : "\"{0}\" value \"{1}\" joins several references with \"|\"; each of them was read.",
+  "cause" : "mzTab-M takes one reference per \"{0}\" line and repeats the line for each further reference, e.g. for the fractions of an assay. jmzTab-m up to 1.0.8 wrote them joined in one line; such files are still read.",
+  "fix" : "Write one \"{0}\" line per reference, e.g. MTD assay[1]-ms_run_ref ms_run[1] and MTD assay[1]-ms_run_ref ms_run[2], instead of \"{1}\"."
 }, {
   "code" : 2000,
   "level" : "Error",
-  "keyword" : "NULL"
+  "keyword" : "NULL",
+  "category" : "Logical",
+  "message" : "Column \"{0}\" is an empty cell, or the current column cannot use \"null\".",
+  "cause" : "In the table-based sections there MUST NOT be any empty cells. Missing values MUST be reported using \"null\".",
+  "fix" : "Put a value into column \"{0}\"; where a value is truly absent, write null instead of leaving the cell empty."
 }, {
   "code" : 2001,
   "level" : "Warn",
-  "keyword" : "NotNULL"
+  "keyword" : "NotNULL",
+  "category" : "Logical",
+  "message" : "Column \"{0}\" field value does not allow a \"null\" value.",
+  "cause" : "Some field values disallow a \"null\" or empty value. In general, \"null\" values SHOULD not be given within any column of a \"Complete\" file, only to indicate that values were truly absent.",
+  "fix" : "Replace \"null\" in column \"{0}\" with a value; this column must not be null."
 }, {
   "code" : 2002,
   "level" : "Error",
-  "keyword" : "LineOrder"
+  "keyword" : "LineOrder",
+  "category" : "Logical",
+  "message" : "Current line belongs to \"{0}\" section, \"{1}\" line can not be displayed here.",
+  "cause" : "mzTab line including main sections: metadata, small molecule summary, small molecule feature, small molecule evidence. Every section in an mzTab file MUST only occur once (if present). The line order MUST be the following one: metadata lines should be displayed first, then the small molecule header, followed by small molecule summary lines, followed by small molecule feature header, then small molecule feature lines, followed by small molecule evidence, followed by small molecule evidence lines.",
+  "fix" : "Move the \"{1}\" lines before the \"{0}\" lines. The order is metadata, then the small molecule header and rows, then the feature header and rows, then the evidence header and rows."
 }, {
   "code" : 2003,
   "level" : "Error",
-  "keyword" : "HeaderLine"
+  "keyword" : "HeaderLine",
+  "category" : "Logical",
+  "message" : "Header line \"{0}\" can only occur once!",
+  "cause" : "Each table based section MUST start with the corresponding header line. These header lines MUST only occur once in the document since each section also MUST only occur once.",
+  "fix" : "Keep a single header line for each table section, placed directly before its data rows and listing every column the rows use."
 }, {
   "code" : 2004,
   "level" : "Error",
-  "keyword" : "NoHeaderLine"
+  "keyword" : "NoHeaderLine",
+  "category" : "Logical",
+  "message" : "Current line \"{0}\" is a data line, the corresponding header line has not been defined yet.",
+  "cause" : "Each table based section MUST start with the corresponding header line. These header lines MUST only occur once in the document since each section also MUST only occur once.",
+  "fix" : "Add the header line of this table section before its first data line."
 }, {
   "code" : 2005,
   "level" : "Error",
-  "keyword" : "MsRunNotDefined"
+  "keyword" : "MsRunNotDefined",
+  "category" : "Logical",
+  "message" : "Optional column header \"{0}\" ms_run[1-n] MUST be defined in the metadata section first.",
+  "cause" : "ms_run[1-n] MUST be defined in the metadata section first, before using it in an optional abundance column.",
+  "fix" : "Define the ms_run used by \"{0}\" in the metadata section (ms_run[n]-location) before using it in a column header, or rename the column to an existing ms_run."
 }, {
   "code" : 2006,
   "level" : "Error",
-  "keyword" : "AssayNotDefined"
+  "keyword" : "AssayNotDefined",
+  "category" : "Logical",
+  "message" : "Abundance optional column header \"{0}\" assay[1-n] MUST be defined in the metadata section first.",
+  "cause" : "assay[1-n] MUST be defined in the metadata section first, before using it in an optional abundance column.",
+  "fix" : "Define the assay used by \"{0}\" in the metadata section (assay[n]) before using it in a column header, or rename the column to an existing assay."
 }, {
   "code" : 2007,
   "level" : "Error",
-  "keyword" : "StudyVariableNotDefined"
+  "keyword" : "StudyVariableNotDefined",
+  "category" : "Logical",
+  "message" : "Abundance optional column header \"{0}\": study_variable[1-n] MUST be defined in the metadata section first.",
+  "cause" : "study_variable[1-n] MUST be defined in the metadata section first, before using it in an optional abundance column.",
+  "fix" : "Define the study variable named in \"{0}\" in the metadata section (study_variable[n]); when study variable groups are used, also list it in one study_variable_group[n]-study_variable_refs entry."
 }, {
   "code" : 2008,
   "level" : "Error",
-  "keyword" : "NotDefineInMetadata"
+  "keyword" : "NotDefineInMetadata",
+  "category" : "Logical",
+  "message" : "\"{0}\" MUST be defined in the metadata section.",
+  "cause" : "Elements specified as MANDATORY or MUST in the specification MUST be defined in the metadata section.",
+  "fix" : "Define \"{0}\" in the metadata section."
 }, {
   "code" : 2009,
   "level" : "Error",
-  "keyword" : "NotDefineInHeader"
+  "keyword" : "NotDefineInHeader",
+  "category" : "Logical",
+  "message" : "\"{0}\" MUST be defined in the header line of the \"{1}\" section.",
+  "cause" : "Elements specified as MANDATORY or MUST in the specification MUST be defined in their respective section.",
+  "fix" : "Add the column \"{0}\" to the header line of the \"{1}\" section, and a value (or null) for it in every row."
 }, {
   "code" : 2010,
   "level" : "Error",
-  "keyword" : "DuplicationDefine"
+  "keyword" : "DuplicationDefine",
+  "category" : "Logical",
+  "message" : "\"{0}\" duplicate defined in the metadata section.",
+  "cause" : "All non-indexed elements can only be defined once in the metadata section.",
+  "fix" : "Define \"{0}\" only once in the metadata section and remove the duplicate lines."
 }, {
   "code" : 2011,
   "level" : "Error",
-  "keyword" : "DuplicationAccession"
+  "keyword" : "DuplicationAccession",
+  "category" : "Logical",
+  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" is a duplicate.",
+  "cause" : "DEPRECATED: The accession of the protein in the source database. A protein accession MUST be unique within one mzTab file. If different quantification values are required for the same underlying accession, for example if differentially modified forms of a protein have been quantified, a suitable suffix SHOULD be appended to the accession.",
+  "fix" : "Make the value \"{1}\" in column \"{0}\" unique, for example by appending a suffix when the same accession is reported more than once."
 }, {
   "code" : 2012,
   "level" : "Error",
-  "keyword" : "AssayRefs"
+  "keyword" : "AssayRefs",
+  "category" : "Logical",
+  "message" : "\"{0}\" should be defined when assays and study variables are reported in the metadata section.",
+  "cause" : "If both assays and study variables are reported in an mzTab file, the references to assays and study variables are MANDATORY.",
+  "fix" : "Add \"{0}\" to the metadata section; when assays and study variables are both reported, every study variable must list its assays."
 }, {
   "code" : 2013,
   "level" : "Error",
-  "keyword" : "ProteinCoverage"
+  "keyword" : "ProteinCoverage",
+  "category" : "Logical",
+  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" is not a valid protein coverage value. It should be between 0 and 1.",
+  "cause" : "DEPRECATED: A value between 0 and 1 defining the protein coverage",
+  "fix" : "Set column \"{0}\" to a value between 0 and 1 instead of \"{1}\"."
 }, {
   "code" : 2014,
   "level" : "Error",
-  "keyword" : "IdNumber"
+  "keyword" : "IdNumber",
+  "category" : "Logical",
+  "message" : "\"{0}\" id number \"{1}\" should be a number, and the value should be greater than 0.",
+  "cause" : "In mztab, multiple members are numbered 1..n, for example: Multiple sample processing are numbered sample_processing[1], sample_processing[2]",
+  "fix" : "Change the id \"{1}\" in \"{0}\" to a whole number greater than 0; elements are numbered 1 to n, for example sample_processing[1]."
 }, {
   "code" : 2015,
   "level" : "Error",
-  "keyword" : "ModificationPosition"
+  "keyword" : "ModificationPosition",
+  "category" : "Logical",
+  "message" : "DEPRECATED: Column \"{0}\" include a terminal modification \"{1}\", and its position must be between 0 and sequence \"{2}\".length + 1.",
+  "cause" : "DEPRECATED: Terminal modifications MUST be reported at position 0 or protein size + 1 respectively.",
+  "fix" : "Report the terminal modification \"{1}\" in column \"{0}\" at position 0 (N-terminus) or at the length of sequence \"{2}\" plus 1 (C-terminus)."
 }, {
   "code" : 2016,
   "level" : "Warn",
-  "keyword" : "CHEMMODS"
+  "keyword" : "CHEMMODS",
+  "category" : "Logical",
+  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" is kind of CHEMMODS. Their use is not recommended.",
+  "cause" : "DEPRECATED: For proteins and peptides, modifications SHOULD be reported using either UNIMOD or PSI-MOD. As these two ontologies/CVs are not applicable to small molecules, so-called CHEMMODs can also be defined. CHEMMODs MUST NOT be used if the modification can be reported using a PSI-MOD or UNIMOD accession.  Mass deltas MUST NOT be used for CHEMMODs if the delta can be expressed through a known chemical formula.",
+  "fix" : "Report the modification in column \"{0}\" with a UNIMOD or PSI-MOD accession instead of a CHEMMOD whenever one exists."
 }, {
   "code" : 2017,
   "level" : "Error",
-  "keyword" : "SubstituteIdentifier"
+  "keyword" : "SubstituteIdentifier",
+  "category" : "Logical",
+  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" is not an original, unaltered amino acid sequence.",
+  "cause" : "DEPRECATED: It is possible to report substitutions of amino acids using SUBST:{amino acid}. In these cases, the \"sequence\" column MUST contain the original, unaltered sequence.",
+  "fix" : "Keep the original, unaltered amino acid sequence in the sequence column and report the substitution in \"{0}\" as SUBST:amino acid."
 }, {
   "code" : 2018,
   "level" : "Warn",
-  "keyword" : "SoftwareVersion"
+  "keyword" : "SoftwareVersion",
+  "category" : "Logical",
+  "message" : "Software parameter \"{0}\" does not contain version information.",
+  "cause" : "The parameter's value SHOULD contain the software's version. The order (numbering) should reflect the order in which the tools were used.",
+  "fix" : "Add the version of the software to the value of the parameter \"{0}\"."
 }, {
   "code" : 2019,
   "level" : "Error",
-  "keyword" : "AbundanceColumnTogether"
+  "keyword" : "AbundanceColumnTogether",
+  "category" : "Logical",
+  "message" : "Missing abundance column \"{0}\" in the header line.",
+  "cause" : "XXXX_abundance_study_variable[1-n], XXXX_abundance_variation_study_variable[1-n] should be displayed together, the order cannot change either.",
+  "fix" : "Add the missing abundance column \"{0}\" to the header line, directly next to the other abundance columns of the same study variable."
 }, {
   "code" : 2020,
   "level" : "Error",
-  "keyword" : "AbundanceColumnSameId"
+  "keyword" : "AbundanceColumnSameId",
+  "category" : "Logical",
+  "message" : "Abundance columns \"{0}\", \"{1}\", \"{2}\" study_variable id number should be the same.",
+  "cause" : "XXXX_abundance_study_variable[1-n], XXXX_abundance_variation_study_variable[1-n] should have the same study_variable[id] number.",
+  "fix" : "Renumber the columns \"{0}\", \"{1}\" and \"{2}\" so that all of them use the same study_variable id."
 }, {
   "code" : 2021,
   "level" : "Warn",
-  "keyword" : "SpectraRef"
+  "keyword" : "SpectraRef",
+  "category" : "Logical",
+  "message" : "Column \"{0}\" value \"{1}\", \"{2}\" is \"null\". The use of \"null\" is allowed here however its use is discouraged.",
+  "cause" : "If \"spectra_ref\" is present, the element \"ms_run[1-n]-location\" MUST be reported in the metadata section. Please check table 1 in the specification document.",
+  "fix" : "Define \"{2}\" in the metadata section, or remove the spectra reference from column \"{0}\"."
 }, {
   "code" : 2022,
   "level" : "Warn",
-  "keyword" : "AmbiguityMod"
+  "keyword" : "AmbiguityMod",
+  "category" : "Logical",
+  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" represents Ambiguity of modification position at the Protein level. Ambiguity of modification position MUST NOT be reported at the Protein level.",
+  "cause" : "DEPRECATED: Ambiguity of modification position MUST NOT be reported at the Protein level.",
+  "fix" : "Remove the ambiguity of modification position from column \"{0}\"; it must not be reported at the protein level."
 }, {
   "code" : 2023,
   "level" : "Warn",
-  "keyword" : "MsRunLocation"
+  "keyword" : "MsRunLocation",
+  "category" : "Logical",
+  "message" : "DEPRECATED: \"{0}\" should be defined when assays are reported in the metadata section or if a PSM section is present in the file.",
+  "cause" : "DEPRECATED: If assays are reported or if a PSM section is present in the file, these attributes are MANDATORY, since back references to the MS run MUST be provided in certain sections. If the actual location of the MS run is unknown, a place holder value SHOULD be inserted.",
+  "fix" : "Define \"{0}\" in the metadata section; if the actual location is unknown, enter a placeholder value."
 }, {
   "code" : 2024,
   "level" : "Error",
-  "keyword" : "FixedMod"
+  "keyword" : "FixedMod",
+  "category" : "Logical",
+  "message" : "DEPRECATED: Fixed modifications are not defined in the metadata section.",
+  "cause" : "DEPRECATED: Fixed modifications should be defined in the metadata section, if PSM section is present.",
+  "fix" : "Define the fixed modifications in the metadata section."
 }, {
   "code" : 2025,
   "level" : "Error",
-  "keyword" : "VariableMod"
+  "keyword" : "VariableMod",
+  "category" : "Logical",
+  "message" : "DEPRECATED: Variable modifications are not defined in the metadata section.",
+  "cause" : "DEPRECATED: Variable modifications should be defined in the metadata section, if PSM section is present.",
+  "fix" : "Define the variable modifications in the metadata section."
 }, {
   "code" : 2026,
   "level" : "Warn",
-  "keyword" : "PeptideSection"
+  "keyword" : "PeptideSection",
+  "category" : "Logical",
+  "message" : "DEPRECATED: The existence of a Peptide Section line \"{0}\" is NOT RECOMMENDED in identification only files.",
+  "cause" : "DEPRECATED: The existence of a Peptide section is NOT RECOMMENDED to be used in identification only files.",
+  "fix" : "Remove the peptide section from this identification-only file."
 }, {
   "code" : 2027,
   "level" : "Error",
-  "keyword" : "QuantificationAbundance"
+  "keyword" : "QuantificationAbundance",
+  "category" : "Logical",
+  "message" : "DEPRECATED: If mzTab-type is \"Quantification\", then at least one section with {protein|peptide|small_molecule}_abundance* columns MUST be present",
+  "cause" : "DEPRECATED: If mzTab-type is \"Quantification\", then at least one section with {protein|peptide|small_molecule}_abundance* columns MUST be present",
+  "fix" : "Add at least one section with abundance columns, or change the mzTab-type so that it is not Quantification."
 }, {
   "code" : 2028,
   "level" : "Error",
-  "keyword" : "DuplicationID"
+  "keyword" : "DuplicationID",
+  "category" : "Logical",
+  "message" : "\"{0}\" contains duplicate identifier.",
+  "cause" : "study_variable[1-n]-assay_refs and study_variable[1-n]-sample_refs MUST NOT contain duplicated identifier.",
+  "fix" : "List each identifier only once, and reference each study variable from at most one study variable group. Affected entry: {0}."
 }, {
   "code" : 2029,
   "level" : "Warn",
-  "keyword" : "ProteinSearchEngineScoreNotDefined"
+  "keyword" : "ProteinSearchEngineScoreNotDefined",
+  "category" : "Logical",
+  "message" : "Column header \"{0}\". protein_search_engine_score[1-n] should be defined in the metadata section first.",
+  "cause" : "The best search engine score (for this type of score) for the given protein across all replicates reported. The type of score MUST be defined in the metadata section.",
+  "fix" : "Define protein_search_engine_score[n] in the metadata section before using the column \"{0}\"."
 }, {
   "code" : 2030,
   "level" : "Warn",
-  "keyword" : "PeptideSearchEngineScoreNotDefined"
+  "keyword" : "PeptideSearchEngineScoreNotDefined",
+  "category" : "Logical",
+  "message" : "Optional column header \"{0}\". peptide_search_engine_score[1-n] should be defined in the metadata section first.",
+  "cause" : "The best search engine score (for this type of score) for the given protein across all replicates reported. The type of score MUST be defined in the metadata section.",
+  "fix" : "Define peptide_search_engine_score[n] in the metadata section before using the column \"{0}\"."
 }, {
   "code" : 2031,
   "level" : "Warn",
-  "keyword" : "PSMSearchEngineScoreNotDefined"
+  "keyword" : "PSMSearchEngineScoreNotDefined",
+  "category" : "Logical",
+  "message" : "Optional column header \"{0}\". psm_search_engine_score[1-n] should be defined in the metadata section.",
+  "cause" : "The best search engine score (for this type of score) for the given protein across all replicates reported. The type of score MUST be defined in the metadata section.",
+  "fix" : "Define psm_search_engine_score[n] in the metadata section before using the column \"{0}\"."
 }, {
   "code" : 2032,
   "level" : "Warn",
-  "keyword" : "SmallMoleculeSearchEngineScoreNotDefined"
+  "keyword" : "SmallMoleculeSearchEngineScoreNotDefined",
+  "category" : "Logical",
+  "message" : "Optional column header \"{0}\". smallmolecule_search_engine_score[1-n] should be defined in the metadata section.",
+  "cause" : "The best search engine score (for this type of score) for the given small molecule across all replicates reported. The type of score MUST be defined in the metadata section.",
+  "fix" : "Define smallmolecule_search_engine_score[n] in the metadata section before using the column \"{0}\"."
 }, {
   "code" : 2033,
-  "level" : "Error",
-  "keyword" : "MsRunHashMethodNotDefined"
+  "level" : "Warn",
+  "keyword" : "MsRunHashMethodNotDefined",
+  "category" : "Logical",
+  "message" : "ms_run[{0}]-hash is present, so the hash_method of this ms_run should also be present in the metadata section.",
+  "cause" : "If ms_run[1-n]-hash is present,  ms_run[1-n]-hash_method SHOULD also be present",
+  "fix" : "Add ms_run[{0}]-hash_method to the metadata section, next to ms_run[{0}]-hash, naming the hash algorithm as a parameter."
 }, {
   "code" : 2034,
   "level" : "Error",
-  "keyword" : "ColumnNotValid"
+  "keyword" : "ColumnNotValid",
+  "category" : "Logical",
+  "message" : "The column {0} is not a valid column for the section {1}.",
+  "cause" : "The section contains a column that is not in the specification.",
+  "fix" : "Remove the column \"{0}\" from the header of the \"{1}\" section, or rename it to a column the specification defines for that section."
 }, {
   "code" : 2035,
   "level" : "Error",
-  "keyword" : "HeaderNotValid"
+  "keyword" : "HeaderNotValid",
+  "category" : "Logical",
+  "message" : "The header in section {0} can not be parsed correctly.Items parsed \"{1}\", items count is \"{2}\"",
+  "cause" : "The number of columns parsed is different that the number of columns.",
+  "fix" : "Correct the header of the \"{0}\" section ({1}): check each column name and that the columns are separated by tabs."
 }, {
   "code" : 2036,
   "level" : "Info",
-  "keyword" : "NoSmallMoleculeSummarySection"
+  "keyword" : "NoSmallMoleculeSummarySection",
+  "category" : "Logical",
+  "message" : "The mzTab file must contain a small molecule summary section.",
+  "cause" : "An mzTab file must contain at least one small molecule summary section.",
+  "fix" : "Add a small molecule summary section (an SMH header line and SML rows) to the file."
 }, {
   "code" : 2037,
   "level" : "Info",
-  "keyword" : "NoSmallMoleculeFeatureSection"
+  "keyword" : "NoSmallMoleculeFeatureSection",
+  "category" : "Logical",
+  "message" : "The mzTab file should contain a small molecule feature section.",
+  "cause" : "An mzTab file should contain one small molecule feature section.",
+  "fix" : "Add a small molecule feature section (an SFH header line and SMF rows) to report feature-level results."
 }, {
   "code" : 2038,
   "level" : "Info",
-  "keyword" : "NoSmallMoleculeEvidenceSection"
+  "keyword" : "NoSmallMoleculeEvidenceSection",
+  "category" : "Logical",
+  "message" : "The mzTab file should contain a small molecule evidence section.",
+  "cause" : "An mzTab file should contain one small molecule evidence section.",
+  "fix" : "Add a small molecule evidence section (an SEH header line and SME rows) to report identification evidence."
 }, {
   "code" : 2039,
   "level" : "Error",
-  "keyword" : "NoSmallMoleculeQuantificationUnit"
+  "keyword" : "NoSmallMoleculeQuantificationUnit",
+  "category" : "Logical",
+  "message" : "The metadata section must contain a small_molecule-quantification_unit parameter definition.",
+  "cause" : "The metadata section must contain a small_molecule-quantification_unit parameter definition for small molecule abundances.",
+  "fix" : "Add small_molecule-quantification_unit to the metadata section as a parameter in the form [CV label, accession, name, value]."
 }, {
   "code" : 2040,
   "level" : "Error",
-  "keyword" : "NoSmallMoleculeFeatureQuantificationUnit"
+  "keyword" : "NoSmallMoleculeFeatureQuantificationUnit",
+  "category" : "Logical",
+  "message" : "The metadata section must contain a small_molecule_feature-quantification_unit parameter definition.",
+  "cause" : "The metadata section must contain a small_molecule_feature-quantification_unit parameter definition for small molecule feature abundances.",
+  "fix" : "Add small_molecule_feature-quantification_unit to the metadata section as a parameter in the form [CV label, accession, name, value]."
 }, {
   "code" : 2041,
   "level" : "Info",
-  "keyword" : "NoSmallMoleculeIdentificationReliability"
+  "keyword" : "NoSmallMoleculeIdentificationReliability",
+  "category" : "Logical",
+  "message" : "The metadata section should contain a small_molecule-identification_reliability parameter definition.",
+  "cause" : "The metadata section should contain a small_molecule-identification_reliability parameter definition for reporting of small molecule identification reliability.",
+  "fix" : "Add small_molecule-identification_reliability to the metadata section as a parameter in the form [CV label, accession, name, value]."
 }, {
   "code" : 2042,
   "level" : "Error",
-  "keyword" : "ExternalStudyIdFormatNotDefined"
+  "keyword" : "ExternalStudyIdFormatNotDefined",
+  "category" : "Logical",
+  "message" : "\"{0}\": id_format parameter must be defined for external study.",
+  "cause" : "If an external study is defined in the metadata section, it must also define the id_format parameter.",
+  "fix" : "Add the id_format parameter of \"{0}\" to the metadata section, as [CV label, accession, name, value]."
 }, {
   "code" : 2043,
   "level" : "Error",
-  "keyword" : "ExternalStudyFormatNotDefined"
+  "keyword" : "ExternalStudyFormatNotDefined",
+  "category" : "Logical",
+  "message" : "\"{0}\": format parameter must be defined for external study.",
+  "cause" : "If an external study is defined in the metadata section, it must also define the id_format parameter.",
+  "fix" : "Add the format parameter of \"{0}\" to the metadata section, as [CV label, accession, name, value]."
 }, {
   "code" : 2044,
   "level" : "Error",
-  "keyword" : "NoDatabaseMustHaveNullPrefix"
+  "keyword" : "NoDatabaseMustHaveNullPrefix",
+  "category" : "Logical",
+  "message" : "\"The prefix for database[{0}] with name \"no database\" must be \"null\" but it was \"{1}\".",
+  "cause" : "The prefix used in the \"identifier\" column of data tables. For the \"no database\" case \"null\" must be used.",
+  "fix" : "Set the prefix of database[{0}] to null; it is currently \"{1}\"."
 }, {
   "code" : 2045,
   "level" : "Error",
-  "keyword" : "NoMetadataSection"
+  "keyword" : "NoMetadataSection",
+  "category" : "Logical",
+  "message" : "The mzTab file MUST contain a metadata section.",
+  "cause" : "An mzTab file MUST contain a metadata section.",
+  "fix" : "Add a metadata section (lines starting with MTD) at the start of the file."
 }, {
   "code" : 2046,
   "level" : "Error",
-  "keyword" : "ItemNumberMismatch"
+  "keyword" : "ItemNumberMismatch",
+  "category" : "Logical",
+  "message" : "The attribute list \"{0}\" with \"{1}\" items must hold the same number of items as the attribute list \"{2}\" which has \"{3}\" items.",
+  "cause" : "Attributes that may report lists of properties, e.g. database_identifier can impose a constraint on the length of other attribute lists related to the same element, e.g. chemical_formula.",
+  "fix" : "Make \"{0}\" ({1} items) and \"{2}\" ({3} items) hold the same number of items, separating the items with \"|\"."
 }, {
   "code" : 2047,
   "level" : "Error",
-  "keyword" : "UnknownRefId"
+  "keyword" : "UnknownRefId",
+  "category" : "Logical",
+  "message" : "Reference id \"{0}\" for column \"{1}\" from element \"{2}\" in section \"{3}\" to section \"{4}\" must have a matching element defined.",
+  "cause" : "Reference ids within mzTab MUST reference existing objects. A reference MUST not be null and MUST not point to an undefined object.",
+  "fix" : "Change the value \"{0}\" in column \"{1}\" of the {3} row with id {2} so that it refers to an existing {4} entry, or add the missing entry."
 }, {
   "code" : 2048,
   "level" : "Error",
-  "keyword" : "SingleStudyVariableName"
+  "keyword" : "SingleStudyVariableName",
+  "category" : "Logical",
+  "message" : "A single study variable MUST be reported with identifier \"undefined\". It must link to all assays.",
+  "cause" : "For software that does not capture study variables, a single study variable MUST be reported, linking to all assays. This single study variable MUST have the identifier \"undefined\".",
+  "fix" : "Name the single study variable \"undefined\" and link it to all assays."
 }, {
   "code" : 2049,
   "level" : "Error",
-  "keyword" : "UndefinedStudyVariableNameOnceOnly"
+  "keyword" : "UndefinedStudyVariableNameOnceOnly",
+  "category" : "Logical",
+  "message" : "\"{0}\" MUST not use the identifier \"undefined\". This value MUST only be used when reporting a single unspecified study variable within the mzTab file.",
+  "cause" : "For software that does not capture study variables, a single study variable MUST be reported, linking to all assays. This single study variable MUST have the identifier \"undefined\".",
+  "fix" : "Give the study variable in \"{0}\" a name other than \"undefined\"; that name is only for a single, unspecified study variable."
 }, {
   "code" : 2050,
   "level" : "Error",
-  "keyword" : "SpectraIdFormatNotValid"
+  "keyword" : "SpectraIdFormatNotValid",
+  "category" : "Logical",
+  "message" : "The spectra_ref element \"{0}\" for column \"{1}\" must follow the defined ms_run[1-n]-id_format pattern \"{2}\".",
+  "cause" : "If \"spectra_ref\" is present, the reference must follow the CV term format defined in ms_run[1-n]-id_format. Please check table 1 in the specification document.",
+  "fix" : "Rewrite the spectra reference \"{0}\" in column \"{1}\" so that it matches the pattern of the ms_run id_format: {2}."
 }, {
   "code" : 2051,
   "level" : "Warn",
-  "keyword" : "SpectraIdFormatNotSupported"
+  "keyword" : "SpectraIdFormatNotSupported",
+  "category" : "Logical",
+  "message" : "The spectra_ref element \"{0}\" for column \"{1}\" uses an ms_run[1-n]-id_format not supported by the validator.",
+  "cause" : "The CV term defined in ms_run[1-n]-id_format is currently unsupported by the validator. Please contact the reference validator team at https://github.com/lifs-tools/jmzTab-m to add support for it.",
+  "fix" : "No change to the file is needed: the validator cannot check \"{0}\" in column \"{1}\" against its ms_run id_format. To get this format supported, contact the jmzTab-m team on GitHub (lifs-tools/jmzTab-m)."
 }, {
   "code" : 2052,
   "level" : "Info",
-  "keyword" : "ProfileInferred"
+  "keyword" : "ProfileInferred",
+  "category" : "Logical",
+  "message" : "No mzTab-profile was declared in the metadata section. The profile \"{0}\" was inferred from the sections present in the file.",
+  "cause" : "The mzTab-profile field is optional. If it is absent, the profile is inferred from the sections that are actually present. Legacy 2.0 files without an mzTab-profile field are valid.",
+  "fix" : "Add mzTab-profile to the metadata section, for example \"{0}\", to state the profile explicitly."
 }, {
   "code" : 2053,
   "level" : "Error",
-  "keyword" : "ProfileTableMissing"
+  "keyword" : "ProfileTableMissing",
+  "category" : "Logical",
+  "message" : "The declared mzTab-profile \"{0}\" requires a \"{1}\" section, but it is not present in the file.",
+  "cause" : "For a declared profile, all tables required by that profile MUST be present.",
+  "fix" : "Add a \"{1}\" section to the file, or declare an mzTab-profile other than \"{0}\"."
 }, {
   "code" : 2054,
   "level" : "Error",
-  "keyword" : "ProfileTableForbidden"
+  "keyword" : "ProfileTableForbidden",
+  "category" : "Logical",
+  "message" : "The declared mzTab-profile \"{0}\" does not allow a \"{1}\" section, but one is present in the file.",
+  "cause" : "For a declared profile, tables that are not part of that profile MUST be absent.",
+  "fix" : "Remove the \"{1}\" section from the file, or declare an mzTab-profile that includes it instead of \"{0}\"."
 }, {
   "code" : 2055,
   "level" : "Error",
-  "keyword" : "ProfileUnsupportedCombination"
+  "keyword" : "ProfileUnsupportedCombination",
+  "category" : "Logical",
+  "message" : "The combination of sections present (\"{0}\") does not correspond to any valid mzTab-profile.",
+  "cause" : "A small molecule evidence section MUST NOT be present without a small molecule feature section. The profiles M+E and M+S+E are invalid.",
+  "fix" : "Add the missing small molecule feature section, or remove the small molecule evidence section; evidence cannot be reported without features."
 }, {
   "code" : 2056,
   "level" : "Warn",
-  "keyword" : "ProfileMSFDiscouraged"
+  "keyword" : "ProfileMSFDiscouraged",
+  "category" : "Logical",
+  "message" : "A small molecule summary and feature section are present without a small molecule evidence section (M+S+F). This combination is tolerated but discouraged.",
+  "cause" : "Reporting a summary and feature section without an evidence section is possible but discouraged. Consider adding a small molecule evidence section (M+S+F+E).",
+  "fix" : "Consider adding a small molecule evidence section, so that the file has the complete profile M+S+F+E."
 }, {
   "code" : 2057,
   "level" : "Info",
-  "keyword" : "ProfileFieldMismatch"
+  "keyword" : "ProfileFieldMismatch",
+  "category" : "Logical",
+  "message" : "\"{0}\" is present but the profile \"{1}\" has no \"{2}\" section that would require it.",
+  "cause" : "Conditional metadata fields and columns are only required when their related table is present. Presence without the related table is tolerated but reported as a profile/content mismatch.",
+  "fix" : "Remove \"{0}\", or add the \"{2}\" section it belongs to; the profile \"{1}\" has no such section."
 }, {
   "code" : 2058,
   "level" : "Error",
-  "keyword" : "ProfileSmfIdRefsForbidden"
+  "keyword" : "ProfileSmfIdRefsForbidden",
+  "category" : "Logical",
+  "message" : "SML row \"{0}\" reports SMF_ID_REFS, but no small molecule feature section is present. In this profile SMF_ID_REFS MUST be null.",
+  "cause" : "In a summary-only profile (M+S) the SMF_ID_REFS column MUST be null, since there is no small molecule feature section to reference.",
+  "fix" : "Set SMF_ID_REFS to null in SML row \"{0}\", or add a small molecule feature section."
 }, {
   "code" : 2059,
   "level" : "Error",
-  "keyword" : "ProfileSmfIdRefsRequired"
+  "keyword" : "ProfileSmfIdRefsRequired",
+  "category" : "Logical",
+  "message" : "SML row \"{0}\" does not reference any small molecule feature via SMF_ID_REFS, but a small molecule feature section is present.",
+  "cause" : "When a small molecule feature section is present, each small molecule summary row MUST reference at least one feature via SMF_ID_REFS.",
+  "fix" : "Fill SMF_ID_REFS in SML row \"{0}\" with the id of at least one SMF row."
 }, {
   "code" : 2060,
   "level" : "Error",
-  "keyword" : "ProfileSmeIdRefsForbidden"
+  "keyword" : "ProfileSmeIdRefsForbidden",
+  "category" : "Logical",
+  "message" : "SMF row \"{0}\" reports SME_ID_REFS, but no small molecule evidence section is present. In this profile SME_ID_REFS MUST be null.",
+  "cause" : "In a feature-only profile (M+F) the SME_ID_REFS column MUST be null, since there is no small molecule evidence section to reference.",
+  "fix" : "Set SME_ID_REFS to null in SMF row \"{0}\", or add a small molecule evidence section."
 }, {
   "code" : 2061,
   "level" : "Error",
-  "keyword" : "ProfileAmbiguityCodeMustBeNull"
+  "keyword" : "ProfileAmbiguityCodeMustBeNull",
+  "category" : "Logical",
+  "message" : "SMF row \"{0}\" reports an SME_ID_REF_ambiguity_code but its SME_ID_REFS is null. The ambiguity code MUST be null in this case.",
+  "cause" : "SME_ID_REF_ambiguity_code MUST be null whenever the row's SME_ID_REFS is null.",
+  "fix" : "Set SME_ID_REF_ambiguity_code to null in SMF row \"{0}\", or give that row an SME_ID_REFS value."
 }, {
   "code" : 2062,
   "level" : "Error",
-  "keyword" : "DuplicateColumnHeader"
+  "keyword" : "DuplicateColumnHeader",
+  "category" : "Logical",
+  "message" : "Column \"{0}\" is defined more than once in section {1}.",
+  "cause" : "Every column header MUST be unique within a table section.",
+  "fix" : "Remove or rename the repeated column \"{0}\" so that it appears only once in the header of the \"{1}\" section."
 }, {
   "code" : 2064,
   "level" : "Error",
-  "keyword" : "UndefinedStudyVariableAssayRefs"
+  "keyword" : "UndefinedStudyVariableAssayRefs",
+  "category" : "Logical",
+  "message" : "The study variable \"{0}\" is named \"undefined\" but does not reference {1}.",
+  "cause" : "For software that does not capture study variables, a single study variable with the identifier \"undefined\" MUST be reported, linking to all assays.",
+  "fix" : "Add {1} to \"{0}-assay_refs\", so that the \"undefined\" study variable lists every assay."
 }, {
   "code" : 2065,
-  "level" : "Error",
-  "keyword" : "InstrumentNotReferenced"
+  "level" : "Warn",
+  "keyword" : "InstrumentNotReferenced",
+  "category" : "Logical",
+  "message" : "\"{0}\" is defined, but no ms_run[1-n]-instrument_ref refers to it.",
+  "cause" : "ms_run[1-n]-instrument_ref is optional, but an instrument that no run refers to is not linked to any run, so it is not known which runs it measured. Usually a reference is missing, or the instrument is not needed.",
+  "fix" : "Add \"ms_run[n]-instrument_ref {0}\" for each ms_run measured on {0}, or remove {0} if no run used it."
 }, {
   "code" : 2066,
-  "level" : "Error",
-  "keyword" : "SampleNotReferenced"
+  "level" : "Warn",
+  "keyword" : "SampleNotReferenced",
+  "category" : "Logical",
+  "message" : "\"{0}\" is defined, but no assay[1-n]-sample_ref refers to it.",
+  "cause" : "assay[1-n]-sample_ref is optional, but a sample that no assay refers to is not linked to any assay, so it is not known which assays analysed it. Usually a reference is missing, or the sample is not needed.",
+  "fix" : "Add \"assay[n]-sample_ref {0}\" to each assay that analysed {0}, or remove {0} if no assay analysed it."
 }, {
   "code" : 2067,
   "level" : "Warn",
-  "keyword" : "StudyVariableFactorsRemoved"
+  "keyword" : "StudyVariableFactorsRemoved",
+  "category" : "Logical",
+  "message" : "\"{0}-factors\" is part of mzTab-M 2.0 and was replaced by study_variable_group[1-n] in mzTab-M {1}.",
+  "cause" : "mzTab-M 2.1 describes experimental factors with study_variable_group[1-n], which list their study variables in study_variable_group[1-n]-study_variable_refs, instead of study_variable[1-n]-factors.",
+  "fix" : "Describe the factors of {0} as study_variable_group[n] entries that list {0} in study_variable_group[n]-study_variable_refs, or declare mzTab-version 2.0.0-M if the file follows mzTab-M 2.0."
 }, {
   "code" : 2068,
   "level" : "Error",
-  "keyword" : "ReferenceBeforeDefinition"
+  "keyword" : "ReferenceBeforeDefinition",
+  "category" : "Logical",
+  "message" : "\"{0}\" refers to \"{1}\", which is defined further down in the metadata section.",
+  "cause" : "A reference must point to an element defined above it in the metadata section: instruments and samples come before the ms_runs, and ms_runs before the assays that refer to them.",
+  "fix" : "Move the lines of {1} above the line \"{0}\"."
+}, {
+  "code" : 2069,
+  "level" : "Warn",
+  "keyword" : "DatabaseIdentifierPrefix",
+  "category" : "Logical",
+  "message" : "Column \"{0}\" value \"{1}\" does not start with a declared database prefix and \":\". Declared prefixes: {2}. Later values of the column with the same prefix, or likewise without one, are not reported.",
+  "cause" : "A database_identifier is written as <prefix>:<id>, with the prefix of the database[n] it comes from. An identifier without a \":\", or whose text before it is no prefix, as in a lipid name such as TG 16:0_18:1, has no prefix, which only a database with the prefix null (\"no database\") allows.",
+  "fix" : "Write \"{1}\" as <prefix>:<id> with a declared prefix, or declare the database it comes from as database[n] with its prefix."
+}, {
+  "code" : 2072,
+  "level" : "Error",
+  "keyword" : "MzTabVersionMismatch",
+  "category" : "Logical",
+  "message" : "The file declares mzTab-M {0}, but this validator implements mzTab-M {1} only.",
+  "cause" : "jmzTab-m 1.0.x validates mzTab-M 2.0. mzTab-M 2.1 and later change its rules (for example profiles without the small molecule summary section, and study_variable_group[1-n]), so the file is not validated further.",
+  "fix" : "Validate a file that follows mzTab-M {0} with jmzTab-m 2.1 or later, or declare mzTab-version 2.0.0-M if the file follows mzTab-M {1}."
+}, {
+  "code" : 2088,
+  "level" : "Error",
+  "keyword" : "AssayNameMissing",
+  "category" : "Logical",
+  "message" : "The name of {0} is missing; add the line MTD<tab>{1}<tab><name>.",
+  "cause" : "The assay is defined by its other lines, e.g. its sample_ref or ms_run_ref, but the line with its name is missing. Every assay[1-n] MUST have a name.",
+  "fix" : "Add the line \"MTD<tab>{0}<tab><name>\" to the metadata section, above the other lines of {0}."
+}, {
+  "code" : 2089,
+  "level" : "Error",
+  "keyword" : "ParserFailure",
+  "category" : "Logical",
+  "message" : "The validator failed with {0}: {1} (at {2}). This is a problem of jmzTab-m, not necessarily of the file.",
+  "cause" : "An unexpected exception in the parser. The lines after this one were not checked.",
+  "fix" : "Please report this message and the line at https://github.com/lifs-tools/jmzTab-m/issues. Run with --verbose for the full stack trace."
+}, {
+  "code" : 2090,
+  "level" : "Error",
+  "keyword" : "MzTab21Content",
+  "category" : "Logical",
+  "message" : "The file declares mzTab-M {0}, but uses {1}, which mzTab-M 2.1 introduced.",
+  "cause" : "jmzTab-m 1.0.x validates mzTab-M 2.0, which requires the small molecule summary (SML) section and defines neither mzTab-profile nor study_variable_group[1-n].",
+  "fix" : "Declare mzTab-version 2.1.0-M and validate the file with jmzTab-m 2.1 or later, or remove {1} if the file follows mzTab-M {0}."
+}, {
+  "code" : 2091,
+  "level" : "Warn",
+  "keyword" : "NoDatabaseVersion",
+  "category" : "Logical",
+  "message" : "\"database[{0}]-version\" is not defined for the \"no database\" entry.",
+  "cause" : "database[1-n]-version is described as mandatory where identification has been performed. The \"no database\" entry declares that no database was used, so a missing version is only a warning; the mzTab-M 2.1 example gives \"Unknown\".",
+  "fix" : "Add the line \"MTD<tab>database[{0}]-version<tab>Unknown\"."
+}, {
+  "code" : 2092,
+  "level" : "Warn",
+  "keyword" : "NullReliability",
+  "category" : "Logical",
+  "message" : "The reliability of SML {0} is \"null\".",
+  "cause" : "The reliability column may hold \"null\", but the specification also says that the reliability MUST be reported, as an integer from 1 to 4 for the default scheme. A \"null\" therefore leaves out information that is expected (HUPO-PSI/mzTab-M#206).",
+  "fix" : "Report the identification reliability of SML {0}: an integer from 1 to 4 for the default scheme, or a value of the scheme given in small_molecule-identification_reliability."
 }, {
   "code" : 3000,
   "level" : "Warn",
-  "keyword" : "Species"
+  "keyword" : "Species",
+  "category" : "CrossCheck",
+  "message" : "The column \"{0}\" value \"{1}\" should be identified the NCBI entry's name.",
+  "cause" : "The human readable species the protein was identified in (this should be the NCBI entry's name)",
+  "fix" : "Use the NCBI Taxonomy name of the species in column \"{0}\" instead of \"{1}\"."
+}, {
+  "code" : 3002,
+  "level" : "Warn",
+  "keyword" : "Smiles",
+  "category" : "CrossCheck",
+  "message" : "The column \"{0}\" value \"{1}\" should obey a molecules structure of SMILES.",
+  "cause" : "The molecules structure in the simplified molecular-input line-entry system (SMILES).",
+  "fix" : "Correct the SMILES \"{1}\" in column \"{0}\" so that it describes a valid molecule structure."
 }, {
   "code" : 3005,
   "level" : "Warn",
-  "keyword" : "CvTermNotAllowed"
+  "keyword" : "CvTermNotAllowed",
+  "category" : "CrossCheck",
+  "message" : "The cv term \"{0}\" is not allowed for \"{1}\". Allowed terms are defined in {2}.",
+  "cause" : "Cv terms must be allowed for particular elements in the mztab-mappings.xml file.",
+  "fix" : "Replace the term {0} on {element} with a term the validation profile allows: {allowed}."
 }, {
   "code" : 3006,
   "level" : "Error",
-  "keyword" : "CvTermRequired"
+  "keyword" : "CvTermRequired",
+  "category" : "CrossCheck",
+  "message" : "The cv term \"{0}\" or children thereof must be reported for \"{1}\". Allowed terms are defined in {2}.",
+  "cause" : "A cv term must be reported for particular elements as defined in the provided mapping file.",
+  "fix" : "Add a term to {element}. Allowed: {allowed}."
 }, {
   "code" : 3007,
   "level" : "Warn",
-  "keyword" : "CvTermRecommended"
+  "keyword" : "CvTermRecommended",
+  "category" : "CrossCheck",
+  "message" : "The cv term \"{0}\" or children thereof should be reported for \"{1}\". Allowed terms are defined in {2}.",
+  "cause" : "A cv term should be reported for particular elements as defined in the provided mapping file.",
+  "fix" : "Add a term to {element} (recommended). Allowed: {allowed}."
 }, {
   "code" : 3008,
   "level" : "Info",
-  "keyword" : "CvTermOptional"
+  "keyword" : "CvTermOptional",
+  "category" : "CrossCheck",
+  "message" : "The cv term \"{0}\" or children thereof may be reported for \"{1}\". Allowed terms are defined in {2}.",
+  "cause" : "A cv term may be reported for particular elements as defined in the provided mapping file.",
+  "fix" : "Optionally, add a term to {element}. Allowed: {allowed}."
 }, {
   "code" : 3009,
   "level" : "Warn",
-  "keyword" : "CvTermNotInRule"
+  "keyword" : "CvTermNotInRule",
+  "category" : "CrossCheck",
+  "message" : "The cv term \"{0}\" is not defined for \"{1}\". Allowed terms are defined in {2}.",
+  "cause" : "Cv terms must be allowed for particular elements in the mapping file.",
+  "fix" : "Check the term {0} on {element}: the validation profile does not list it. Allowed: {allowed}."
 }, {
   "code" : 3010,
   "level" : "Info",
-  "keyword" : "RulePointerObjectNullOptional"
+  "keyword" : "RulePointerObjectNullOptional",
+  "category" : "CrossCheck",
+  "message" : "The object \"{0}\" accessed by {1} is {2}, but was null or empty. Allowed terms are defined in {3}.",
+  "cause" : "An object selected by a cv mapping rule in the mzTab model was null or empty.",
+  "fix" : "Add a value for {element} ({2}). Allowed: {allowed}."
 }, {
   "code" : 3011,
   "level" : "Error",
-  "keyword" : "CvTermXor"
+  "keyword" : "CvTermXor",
+  "category" : "CrossCheck",
+  "message" : "Only one of the provided cv terms for \"{1}\" {0} be reported. You defined terms \"{2}\". Allowed terms are defined in {3}.",
+  "cause" : "For a rule with XOR logic, all cv term roots given in the rule are mutually exclusive. Thus, only one cv term or its children can be reported.",
+  "fix" : "Keep only one of the terms {2} on {element}. Allowed, exactly one of: {allowed}."
 }, {
   "code" : 3012,
   "level" : "Error",
-  "keyword" : "CvTermMalformed"
+  "keyword" : "CvTermMalformed",
+  "category" : "CrossCheck",
+  "message" : "The cv parameter field \"{0}\" for parameter \"{1}\" is \"{2}\" but should be \"{3}\" as defined in {4}.",
+  "cause" : "The cv parameter fields cvLabel, cvAccession and value must conform to the cv parameter definition.",
+  "fix" : "Change the {0} of {1} from \"{2}\" to \"{3}\"."
 }, {
   "code" : 3013,
   "level" : "Error",
-  "keyword" : "CvUndefinedInMetadata"
+  "keyword" : "CvUndefinedInMetadata",
+  "category" : "CrossCheck",
+  "message" : "The CV with prefix \"{0}\" for parameter \"{1}\" MUST be defined in the metadata section!",
+  "cause" : "Controlled vocabularies used in the mzTab file for cv term definition MUST be defined in the metadata section.",
+  "fix" : "Add a cv[n] entry for \"{0}\" to the metadata (cv[n]-label, -full_name, -version, -uri), or correct the CV label of {1}."
 }, {
   "code" : 3014,
   "level" : "Warn",
-  "keyword" : "CvUnused"
+  "keyword" : "CvUnused",
+  "category" : "CrossCheck",
+  "message" : "The CV with prefix \"{0}\" was defined but never used.",
+  "cause" : "Controlled vocabularies defined in the mzTab file metadata section SHOULD be used by cv parameters in the file.",
+  "fix" : "Remove the unused CV \"{0}\" from the metadata, or use it in a parameter."
 }, {
   "code" : 3015,
   "level" : "Error",
-  "keyword" : "SemanticValidationException"
+  "keyword" : "SemanticValidationException",
+  "category" : "CrossCheck",
+  "message" : "An exception occurred during semantic validation: \"{0}\".",
+  "cause" : "General message to report exceptions that have occured during semantic validation.",
+  "fix" : "This check could not be completed: fix the problem described in the message and validate again."
 }, {
   "code" : 3016,
   "level" : "Error",
-  "keyword" : "CvAccessionMalformed"
+  "keyword" : "CvAccessionMalformed",
+  "category" : "CrossCheck",
+  "message" : "The cv parameter \"{0}\" has the cv label \"{1}\" and the accession \"{2}\", which is not a valid cv term reference.",
+  "cause" : "A cv parameter needs a cv label and an accession of the form <CV label>:<term number>, e.g. [UO, UO:0000072, picomolal, ], so that its term can be looked up. A user parameter leaves both empty.",
+  "fix" : "Write the cv label and the accession of {element} as <CV label> and <CV label>:<term number>, e.g. UO and UO:0000072, or leave both empty to state a user parameter."
 } ]

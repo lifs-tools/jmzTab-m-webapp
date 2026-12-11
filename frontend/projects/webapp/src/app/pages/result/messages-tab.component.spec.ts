@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { ValidationMessage } from '../../api/models/validation-message';
 import { FixRequest, MessagesTabComponent, ShowRequest } from './messages-tab.component';
@@ -17,6 +18,8 @@ function msg(i: number, over: Partial<ValidationMessage> = {}): ValidationMessag
 }
 
 describe('MessagesTabComponent', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+
   function render(
     messages: ValidationMessage[],
     flat = true,
@@ -311,6 +314,8 @@ class EditorHostComponent {
 }
 
 describe('MessagesTabComponent in the editor', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+
   const broken = msg(1, { code: '[Error-1000] x', message: 'No prefix', message_type: 'error', line_number: 12 });
   const doi = msg(2, { code: '[Error-1014] x', message: 'Not a DOI', message_type: 'error', line_number: 5 });
 
