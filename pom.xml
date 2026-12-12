@@ -384,7 +384,7 @@
                 <plugin>
                     <groupId>com.google.cloud.tools</groupId>
                     <artifactId>jib-maven-plugin</artifactId>
-                    <version>3.5.2</version>
+                    <version>3.5.3</version>
                     <dependencies>
                         <!-- Jib copies every runtime dependency into the image, including the
                              optional spring-boot-devtools that the Spring Boot repackaged jar
