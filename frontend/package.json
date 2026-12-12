@@ -37,7 +37,7 @@
     "@angular/build": "21.2.30",
     "@angular/cli": "21.2.30",
     "@angular/compiler-cli": "21.2.26",
-    "@axe-core/playwright": "4.14.0",
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.1",
     "jsdom": "28.1.0",
     "ng-openapi-gen": "1.1.0",
