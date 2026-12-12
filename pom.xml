@@ -174,9 +174,9 @@
                 <plugin>
                     <groupId>org.owasp</groupId>
                     <artifactId>dependency-check-maven</artifactId>
-                    <version>7.4.4</version>
+                    <version>13.0.0</version>
                     <configuration>
-                        <cveValidForHours>12</cveValidForHours>
+                        <nvdValidForHours>12</nvdValidForHours>
                         <failBuildOnCVSS>5</failBuildOnCVSS>
                         <skipProvidedScope>true</skipProvidedScope>
                         <skipRuntimeScope>true</skipRuntimeScope>
@@ -480,7 +480,7 @@
                         <groupId>org.owasp</groupId>
                         <artifactId>dependency-check-maven</artifactId>
                         <configuration>
-                            <cveValidForHours>12</cveValidForHours>
+                            <nvdValidForHours>12</nvdValidForHours>
                             <failBuildOnCVSS>5</failBuildOnCVSS>
                             <skipProvidedScope>true</skipProvidedScope>
                             <skipRuntimeScope>true</skipRuntimeScope>
