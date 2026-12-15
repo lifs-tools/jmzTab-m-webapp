@@ -172,7 +172,7 @@
                     <!-- the engines compile the shared sources in engine-core-src -->
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>build-helper-maven-plugin</artifactId>
-                    <version>3.8.0</version>
+                    <version>3.9.0</version>
                 </plugin>
                 <plugin>
                     <groupId>org.owasp</groupId>
