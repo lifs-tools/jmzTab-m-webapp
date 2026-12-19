@@ -16,7 +16,6 @@
 package org.lifstools.mztab2.server.api.validation;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -38,9 +37,14 @@ import org.junit.jupiter.api.io.TempDir;
 import org.lifstools.mztab.validator.engine.api.ValidationLevel;
 import org.lifstools.mztab.validator.engine.api.ValidationMessage;
 import org.lifstools.mztab.validator.webapp.Application;
+import org.lifstools.mztab.validator.engine.api.EngineError;
+import org.lifstools.mztab.validator.engine.api.EngineErrorCode;
+import org.lifstools.mztab.validator.webapp.engine.EngineRejection;
+import org.lifstools.mztab.validator.webapp.engine.EngineRequestException;
 import org.lifstools.mztab.validator.webapp.engine.HtmlReportUnavailableException;
 import org.lifstools.mztab.validator.webapp.session.HtmlReportService;
 import org.lifstools.mztab.validator.webapp.session.ProfileRef;
+import org.lifstools.mztab.validator.webapp.session.UploadMissingException;
 import org.lifstools.mztab.validator.webapp.session.ValidationOutcome;
 import org.lifstools.mztab.validator.webapp.session.ValidationRecord;
 import org.lifstools.mztab.validator.webapp.session.ValidationSessionService;
@@ -220,13 +224,62 @@ class ValidationsHtmlReportTest {
     }
 
     @Test
-    void anIoFailureIsNotA200() throws Exception {
+    void anIoFailureIs500WithTheJsonShape() throws Exception {
         UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
         when(reports.report(any())).thenThrow(new IOException("disk"));
-        var thrown = assertThrows(Exception.class,
-            () -> mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html")));
-        // no advice maps an IOException: MockMvc rethrows it where a container answers 500; it is never a 200
-        org.junit.jupiter.api.Assertions.assertInstanceOf(IOException.class, thrown);
-        org.junit.jupiter.api.Assertions.assertEquals("disk", thrown.getMessage());
+        mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html"))
+            .andExpect(status().isInternalServerError())
+            .andExpect(header().string("Content-Type", "application/json"))
+            .andExpect(jsonPath("$.status").value("INTERNAL_SERVER_ERROR"))
+            .andExpect(jsonPath("$.message").value(RestErrorAdvice.IO_FAILED))
+            .andExpect(jsonPath("$.path").value("/rest/v2/validations/" + id + "/report"));
+    }
+
+    @Test
+    void aClientThatWentAwayGetsNoErrorBody() throws Exception {
+        UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
+        when(reports.report(any())).thenThrow(new IOException("write failed", new IOException("Broken pipe")));
+        mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html"))
+            .andExpect(content().string(""));
+    }
+
+    @Test
+    void aMissingUploadIs410() throws Exception {
+        UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
+        when(reports.report(any())).thenThrow(new UploadMissingException(id));
+        mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html")).andExpect(status().isGone())
+            .andExpect(jsonPath("$.status").value("GONE"))
+            .andExpect(jsonPath("$.message").value(RestErrorAdvice.UPLOAD_GONE));
+    }
+
+    @Test
+    void anEngineRefusalIs422WithTheEnginesReason() throws Exception {
+        UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
+        when(reports.report(any())).thenThrow(new EngineRequestException(
+            new EngineError(EngineErrorCode.INVALID_REQUEST, "Too many messages: 501 is over the cap of 500.")));
+        mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html"))
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(jsonPath("$.message").value("Too many messages: 501 is over the cap of 500."));
+    }
+
+    @Test
+    void anEngineTooLargeRefusalIs413() throws Exception {
+        UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
+        when(reports.report(any())).thenThrow(new EngineRequestException(
+            new EngineError(EngineErrorCode.FILE_TOO_LARGE, "The file is larger than the upload limit.")));
+        mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html"))
+            .andExpect(status().isPayloadTooLarge())
+            .andExpect(jsonPath("$.message").value("The file is larger than the upload limit."));
+    }
+
+    @Test
+    void anEngineRejectionIs422QuotingItsFirstMessage() throws Exception {
+        UUID id = store("a.mztab", org.lifstools.mztab.validator.webapp.session.ValidationStatus.FINISHED);
+        when(reports.report(any())).thenThrow(new EngineRejection(java.util.List.of(
+            ValidationMessage.error("mzTab-M 2.0 is not read by this engine."), ValidationMessage.error("second"))));
+        mvc.perform(get("/rest/v2/validations/" + id + "/report?format=html"))
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(jsonPath("$.message")
+                .value(RestErrorAdvice.ENGINE_REJECTED + "mzTab-M 2.0 is not read by this engine."));
     }
 }

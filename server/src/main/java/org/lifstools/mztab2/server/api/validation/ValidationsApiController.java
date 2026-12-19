@@ -20,6 +20,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.lifstools.mztab.validator.webapp.domain.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.io.IOException;
@@ -208,12 +209,25 @@ public class ValidationsApiController {
                 @io.swagger.v3.oas.annotations.media.Content(mediaType = "text/markdown",
                     schema = @Schema(type = "string")),
                 @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json")}),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+            description = "An unknown format or disposition", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+            description = "No validation with this id", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
-            description = "The validation has not finished, or the engine of its line writes no HTML report"),
+            description = "The validation has not finished, or the engine of its line writes no HTML report",
+            content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "410",
+            description = "The uploaded file of the validation is no longer stored", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "413",
+            description = "The engine refused the file as too large", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422",
+            description = "The engine refused or rejected the file; the message gives its reason", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500",
+            description = "The server could not read or write a file for this request", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503",
-            description = "The engine is busy or not available"),
+            description = "The engine is busy or not available", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "504",
-            description = "The engine did not finish the report in time")})
+            description = "The engine did not finish the report in time", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))})
     @GetMapping("/validations/{id}/report")
     public ResponseEntity<?> getValidationReport(@PathVariable("id") String id,
         @Parameter(schema = @Schema(allowableValues = {"csv", "json", "md", "html"}, defaultValue = "csv"))

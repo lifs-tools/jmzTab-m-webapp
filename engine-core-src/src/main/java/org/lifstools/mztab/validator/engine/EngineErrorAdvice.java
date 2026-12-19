@@ -15,6 +15,7 @@
  */
 package org.lifstools.mztab.validator.engine;
 
+import java.io.IOException;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.lifstools.mztab.validator.engine.api.EngineError;
@@ -28,6 +29,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -80,15 +82,39 @@ public class EngineErrorAdvice {
         return invalid("The request is not a valid multipart upload: " + e.getMessage());
     }
 
-    /** Spring's own request errors, e.g. a missing part (400) or an unsupported method (405). */
+    /**
+     * Spring's own request errors, e.g. a missing part (400) or an unsupported method (405). A client that went
+     * away while the response was copied (e.g. the webapp gave up after its job timeout) gets no answer and is
+     * logged at DEBUG only.
+     */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<EngineError> unexpected(Exception e) {
         if (e instanceof ErrorResponse response && response.getStatusCode().is4xxClientError()) {
             return error(response.getStatusCode(), EngineErrorCode.INVALID_REQUEST, e.getMessage());
         }
+        if (clientGone(e)) {
+            log.debug("The client went away during the response: {}", e.toString());
+            return null;
+        }
         log.error("Engine request failed", e);
         return error(HttpStatus.INTERNAL_SERVER_ERROR, EngineErrorCode.INTERNAL,
             "The engine could not complete the request because of an unexpected error.");
+    }
+
+    /** Whether the exception, or one of its causes, says that the client closed the connection. */
+    static boolean clientGone(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof AsyncRequestNotUsableException
+                || t.getClass().getSimpleName().equals("ClientAbortException")) {
+                return true;
+            }
+            String message = t.getMessage();
+            if (t instanceof IOException && message != null
+                && (message.contains("Broken pipe") || message.contains("Connection reset by peer"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static ResponseEntity<EngineError> invalid(String message) {

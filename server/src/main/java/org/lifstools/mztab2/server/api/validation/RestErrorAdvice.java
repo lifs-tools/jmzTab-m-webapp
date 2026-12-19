@@ -23,6 +23,8 @@ import java.util.Set;
 import java.util.concurrent.RejectedExecutionException;
 import org.lifstools.mztab.validator.webapp.engine.EngineBusyException;
 import org.lifstools.mztab.validator.webapp.engine.EngineMessages;
+import org.lifstools.mztab.validator.webapp.engine.EngineRejection;
+import org.lifstools.mztab.validator.webapp.engine.EngineRequestException;
 import org.lifstools.mztab.validator.webapp.engine.EngineUnavailableException;
 import org.lifstools.mztab.validator.webapp.engine.ReportTimeoutException;
 import org.lifstools.mztab.validator.webapp.service.validation.SynchronousLimiter;
@@ -31,6 +33,9 @@ import org.lifstools.mztab2.server.api.ValidateApiController;
 import org.lifstools.mztab2.server.api.ValidatePlainApiController;
 import org.lifstools.mztab.validator.webapp.domain.ErrorResponse;
 import org.lifstools.mztab.validator.webapp.session.StorageFullException;
+import org.lifstools.mztab.validator.webapp.session.UploadMissingException;
+import org.lifstools.mztab.validator.engine.api.EngineErrorCode;
+import org.lifstools.mztab.validator.engine.api.ValidationMessage;
 import org.lifstools.mztab.validator.webapp.workingcopy.NewFileRefusedException;
 import org.lifstools.mztab.validator.webapp.workingcopy.NoSuchWorkingCopyException;
 import org.lifstools.mztab.validator.webapp.workingcopy.CopyReplacedException;
@@ -64,6 +69,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.server.ResponseStatusException;
@@ -101,6 +107,9 @@ public class RestErrorAdvice extends ResponseEntityExceptionHandler {
     /** The message of a 503 for a run that found the background queue full. */
     static final String QUEUE_FULL = "Too many files are being checked. Please try again in a moment.";
     static final String REPORT_TIMEOUT = "The report took too long to build.";
+    static final String UPLOAD_GONE = "The uploaded file is no longer available. Please upload it again.";
+    static final String ENGINE_REJECTED = "The engine rejected the file: ";
+    static final String IO_FAILED = "The server could not read or write a file for this request.";
 
     /** When a client may retry a request that found no free slot. */
     static final String RETRY_AFTER_SECONDS = "5";
@@ -224,6 +233,69 @@ public class RestErrorAdvice extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS)
             .contentType(MediaType.APPLICATION_JSON).body(new ErrorResponse(HttpStatus.SERVICE_UNAVAILABLE,
                 HttpStatus.SERVICE_UNAVAILABLE.getReasonPhrase(), QUEUE_FULL, request.getRequestURI()));
+    }
+
+    /** The stored upload of a validation is gone while its record stayed, e.g. after a storage cleanup. */
+    @ExceptionHandler(UploadMissingException.class)
+    public ResponseEntity<ErrorResponse> uploadGone(UploadMissingException e, HttpServletRequest request) {
+        log.warn("{} {}: {}", request.getMethod(), request.getRequestURI(), e.getMessage());
+        return respond(HttpStatus.GONE, UPLOAD_GONE, request);
+    }
+
+    /**
+     * The engine refused the request (its 400 or 413): too large stays a 413, anything else is a 422 with the
+     * engine's reason, which names what it did not accept.
+     */
+    @ExceptionHandler(EngineRequestException.class)
+    public ResponseEntity<ErrorResponse> engineRefused(EngineRequestException e, HttpServletRequest request) {
+        log.warn("{} {}: the engine refused the request: {} {}", request.getMethod(), request.getRequestURI(),
+            e.error().code(), e.error().message());
+        if (e.error().code() == EngineErrorCode.FILE_TOO_LARGE) {
+            return respond(HttpStatus.PAYLOAD_TOO_LARGE, e.error().message(), request);
+        }
+        return respond(HttpStatus.UNPROCESSABLE_ENTITY, e.error().message(), request);
+    }
+
+    /** The engine rejected the file with validation messages (its 422): a 422 that quotes the first of them. */
+    @ExceptionHandler(EngineRejection.class)
+    public ResponseEntity<ErrorResponse> engineRejected(EngineRejection e, HttpServletRequest request) {
+        log.warn("{} {}: {}", request.getMethod(), request.getRequestURI(), e.getMessage());
+        String first = e.messages().stream().map(ValidationMessage::getMessage).filter(StringUtils::hasText)
+            .findFirst().orElse(null);
+        return respond(HttpStatus.UNPROCESSABLE_ENTITY, first == null ? e.getMessage() : ENGINE_REJECTED + first,
+            request);
+    }
+
+    /**
+     * An I/O failure in a controller: the common JSON shape instead of Spring Boot's default error body. A client
+     * that went away while the response was written gets no answer, and is logged at DEBUG only (Spring's own
+     * {@link AsyncRequestNotUsableException} is already answered so by {@link ResponseEntityExceptionHandler}).
+     */
+    @ExceptionHandler(IOException.class)
+    @Nullable
+    public ResponseEntity<ErrorResponse> ioFailed(IOException e, HttpServletRequest request) {
+        if (clientGone(e)) {
+            log.debug("{} {}: the client went away: {}", request.getMethod(), request.getRequestURI(), e.toString());
+            return null;
+        }
+        log.error("{} {}: I/O failure", request.getMethod(), request.getRequestURI(), e);
+        return respond(HttpStatus.INTERNAL_SERVER_ERROR, IO_FAILED, request);
+    }
+
+    /** Whether the exception, or one of its causes, says that the client closed the connection. */
+    static boolean clientGone(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof AsyncRequestNotUsableException
+                || t.getClass().getSimpleName().equals("ClientAbortException")) {
+                return true;
+            }
+            String message = t.getMessage();
+            if (t instanceof IOException && message != null
+                && (message.contains("Broken pipe") || message.contains("Connection reset by peer"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @ExceptionHandler(StorageFullException.class)

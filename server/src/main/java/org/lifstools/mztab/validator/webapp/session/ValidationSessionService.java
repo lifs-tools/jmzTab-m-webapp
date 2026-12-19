@@ -152,7 +152,7 @@ public class ValidationSessionService {
         Path copy = null;
         try {
             copy = ValidationRunner.toTempFile(storage.read(id, SLOT.MZTABFILE, UPLOAD).orElseThrow(
-                () -> new IllegalStateException("The upload of validation " + id + " is missing")), ".mztab");
+                () -> new UploadMissingException(id)), ".mztab");
             declared = ValidationRunner.declaredVersion(copy);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read the upload of validation " + id, e);

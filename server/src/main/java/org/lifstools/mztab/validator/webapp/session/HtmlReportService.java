@@ -129,8 +129,7 @@ public class HtmlReportService {
         Path target = null;
         try {
             upload = ValidationRunner.toTempFile(storage.read(record.id(), SLOT.MZTABFILE,
-                ValidationSessionService.UPLOAD).orElseThrow(() -> new IllegalStateException(
-                "The upload of validation " + record.id() + " is missing")), ".mztab");
+                ValidationSessionService.UPLOAD).orElseThrow(() -> new UploadMissingException(record.id())), ".mztab");
             Optional<String> declared = ValidationRunner.declaredVersion(upload);
             RouteDecision decision = registry.route(declared);
             if (!(decision instanceof RouteDecision.Routed routed)) {

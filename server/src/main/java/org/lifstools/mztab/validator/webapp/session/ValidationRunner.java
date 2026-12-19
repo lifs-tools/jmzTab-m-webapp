@@ -188,8 +188,7 @@ public class ValidationRunner {
         Path mapping = null;
         try {
             upload = toTempFile(storage.read(record.id(), SLOT.MZTABFILE, ValidationSessionService.UPLOAD)
-                .orElseThrow(() -> new IllegalStateException("The upload of validation " + record.id()
-                + " is missing")), ".mztab");
+                .orElseThrow(() -> new UploadMissingException(record.id())), ".mztab");
             Optional<String> declared = declaredVersion(upload);
             RouteDecision decision = registry.route(declared);
             Optional<String> rejection = EngineMessages.rejection(decision, engines.unavailableHintUrl());
