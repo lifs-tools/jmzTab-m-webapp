@@ -53,13 +53,15 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
       ...(engineDown ? { grep: /@engine-down/ } : { grepInvert: /@engine-down/ }),
     },
-    // The HTML report frame also in the other engines: WebKit and Firefox are stricter about what a sandboxed
-    // document may navigate to than Chromium.
+    // The version tests, including the HTML report frame, also in the other browser engines: WebKit and Firefox
+    // are stricter than Chromium about what a sandboxed document may navigate to, and the result and report pages
+    // rely on browser-specific behaviour (sandboxed frames, the "null" origin of postMessage, 100dvh). The rest of
+    // the suite runs in Chromium only, to keep CI time down.
     ...(engineDown
       ? []
       : [
-          { name: 'webkit', use: { ...devices['Desktop Safari'] }, grep: /@report/ },
-          { name: 'firefox', use: { ...devices['Desktop Firefox'] }, grep: /@report/ },
+          { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /versions\.spec\.ts/, grepInvert: /@engine-down/ },
+          { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: /versions\.spec\.ts/, grepInvert: /@engine-down/ },
         ]),
   ],
 });

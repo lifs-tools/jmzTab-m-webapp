@@ -163,7 +163,7 @@ jobs:
         echo "Server did not start" >&2; cat "$RUNNER_TEMP/server.log" >&2; exit 1
     - name: Install Playwright browsers
       working-directory: frontend
-      # WebKit and Firefox run the HTML report tests (@report) only
+      # WebKit and Firefox run the version tests (versions.spec.ts) only
       run: npx playwright install --with-deps chromium webkit firefox
     - name: Run end-to-end tests
       env:
