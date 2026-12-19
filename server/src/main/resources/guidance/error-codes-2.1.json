@@ -39,14 +39,6 @@
   "cause" : "Check the mandatory columns (e.g. header name). All column labels and field names are case-sensitive. The column delimiter is the Unicode Horizontal Tab character.",
   "fix" : "Add the required column \"{0}\" to the header line. Column names are case-sensitive and separated by tabs."
 }, {
-  "code" : 1005,
-  "level" : "Error",
-  "keyword" : "MsRunOptionalColumn",
-  "category" : "Format",
-  "message" : "DEPRECATED: Optional column headers \"{0}\" are not allowed to be displayed in \"{1}\" line.",
-  "cause" : "DEPRECATED: Only following ms_run optional columns allowed to be displayed in the header line: Protein header optional columns num_psms_ms_run[1-n], num_peptides_distinct_ms_run[1-n], num_peptides_unique_ms_run[1-n], Peptide header optional column search_engine_score_ms_run[1-n] and Small molecule optional column search_engine_score_ms_run[1-n].",
-  "fix" : "Remove the ms_run column \"{0}\" from the \"{1}\" header line; it is not allowed there."
-}, {
   "code" : 1007,
   "level" : "Error",
   "keyword" : "OptionalCVParamColumn",
@@ -70,22 +62,6 @@
   "message" : "Metadata define label \"{0}\" can not be recognized.",
   "cause" : "MTD defineLabel should include \"{element}([{id}])-{property}\", which is split by \"-\" char.",
   "fix" : "Replace the metadata key \"{0}\" with a key from the specification, written as element[id]-property (for example sample[1]-description) or as a plain field name such as title."
-}, {
-  "code" : 1010,
-  "level" : "Error",
-  "keyword" : "MZTabMode",
-  "category" : "Format",
-  "message" : "DEPRECATED: \"{0}\" value \"{1}\" should be 'Complete' or 'Summary'.",
-  "cause" : "DEPRECATED: The results included in an mzTab file can be reported in two ways: 'Complete' (when results for each assay/replicate are included) and 'Summary', when only the most representative results are reported.",
-  "fix" : "Set \"{0}\" to Complete or Summary instead of \"{1}\"."
-}, {
-  "code" : 1011,
-  "level" : "Error",
-  "keyword" : "MZTabType",
-  "category" : "Format",
-  "message" : "DEPRECATED: \"{0}\" value \"{1}\" should be 'Identification' or 'Quantification'.",
-  "cause" : "DEPRECATED: The results included in an mzTab file MUST be flagged as 'Identification' or 'Quantification'  - the latter encompassing approaches that are quantification only or quantification and identification.",
-  "fix" : "Set \"{0}\" to Identification or Quantification instead of \"{1}\"."
 }, {
   "code" : 1012,
   "level" : "Error",
@@ -151,14 +127,6 @@
   "cause" : "Numbers MUST be written as xs:decimal: digits with an optional sign and the dot (\".\") as decimal separator, e.g. -12.5. Thousand separators, whitespace and forms that only some programming languages read, e.g. 1.5d, 0x1p3 or Infinity, are not numbers of mzTab-M. \"NaN\" is allowed for a value that could not be calculated (for example 0/0) and \"null\" for no data. Scientific notation and infinity are not supported; \"INF\", \"-INF\" and scientific notation are read with a warning.",
   "fix" : "Replace \"{1}\" in column \"{0}\" with a decimal number that uses a dot as decimal separator, without thousand separators or exponent, e.g. 0.00125, or with NaN for a value that could not be calculated."
 }, {
-  "code" : 1020,
-  "level" : "Error",
-  "keyword" : "Reliability",
-  "category" : "Format",
-  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" is not a valid Reliability value. The value should be 1..3",
-  "cause" : "DEPRECATED: The reliability of the given protein identification. This must be supplied by the resource and has to be one of the following values:  1: high reliability; 2: medium reliability; 3: poor reliability.",
-  "fix" : "Set column \"{0}\" to 1, 2 or 3 instead of \"{1}\"."
-}, {
   "code" : 1021,
   "level" : "Error",
   "keyword" : "StringList",
@@ -175,28 +143,12 @@
   "cause" : "If multiple Double using a split char.",
   "fix" : "Write column \"{0}\" as numbers separated by \"{2}\", using a dot as decimal separator; \"{1}\" is not a valid list."
 }, {
-  "code" : 1023,
-  "level" : "Error",
-  "keyword" : "ModificationList",
-  "category" : "Format",
-  "message" : "Column \"{0}\" value \"{1}\" is not a valid modification list.",
-  "cause" : "A comma delimited list of modifications found in the given protein/peptide/small molecule. Modifications or substitutions are modelled using a specific modification object with the following format: {position}{Parameter}-{Modification or Substitution identifier}|{neutral loss}. {position} is optional depending on the section where the modification is reported. {Parameter} is optional. It MAY be used to report a quantity e.g. a probability score associated with the modification or location. {neutral loss} is optional. Neutral losses are reported as cvParams. Neutral losses MAY be associated with certain modifications. In this case the neutral loss is reported after the modification object separated by the '|' character. Otherwise, they are reported in the same way that modification objects are (as separate, comma-separated objects in the modification column).",
-  "fix" : "Write the modifications in column \"{0}\" as a comma-separated list; each entry has the form position-modification identifier, with an optional neutral loss after \"|\"."
-}, {
-  "code" : 1024,
-  "level" : "Error",
-  "keyword" : "GOTermList",
-  "category" : "Format",
-  "message" : "Column \"{0}\" value \"{1}\" is not a valid list of GO (Gene Ontology) terms.",
-  "cause" : "A '|'-delimited list of GO accessions for this protein. Each GO accession starts with \"GO:\".",
-  "fix" : "Write column \"{0}\" as a list of GO accessions separated by \"|\", each starting with \"GO:\", for example GO:0008150."
-}, {
   "code" : 1025,
   "level" : "Error",
   "keyword" : "MZBoolean",
   "category" : "Format",
   "message" : "Column \"{0}\" value \"{1}\" is not a valid Boolean (0/1).",
-  "cause" : "Boolean (0/1). To report the results of a target-decoy search, decoy identifications MAY be labelled using the optional column \"opt_global_cv_MS:1002217_decoy_peptide\". The value of this column MUST be a Boolean (1/0).",
+  "cause" : "Boolean (0/1).",
   "fix" : "Replace \"{1}\" in column \"{0}\" with 0 or 1."
 }, {
   "code" : 1026,
@@ -206,22 +158,6 @@
   "message" : "Column \"{0}\" value \"{1}\" is not a valid spectra reference, the ms_run[1-n]-location is not defined in the metadata section, or it is referenced before its definition.",
   "cause" : "The reference must be specified in the format ms_run[1-n]:{SPECTRA_REF}. Multiple spectra MUST be referenced using a '|' delimited list.",
   "fix" : "Write column \"{0}\" as ms_run[n]:spectra_reference, separate several references with \"|\", and define the ms_run[n]-location in the metadata section first."
-}, {
-  "code" : 1027,
-  "level" : "Error",
-  "keyword" : "CHEMMODSAccession",
-  "category" : "Format",
-  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" is not a valid CHEMMOD accession format.",
-  "cause" : "DEPRECATED: CHEMMODS have the format CHEMMOD:+/-{chemical formula or m/z delta}. Valid CHEMMODS are for example \"CHEMMOD:+NH4\" or \"CHEMMOD:-10.1098\". Mass deltas MUST NOT be used for CHEMMODs if the delta can be expressed through a known chemical formula.",
-  "fix" : "Write \"{1}\" in column \"{0}\" as CHEMMOD:+formula or CHEMMOD:-formula, for example CHEMMOD:+NH4."
-}, {
-  "code" : 1028,
-  "level" : "Warn",
-  "keyword" : "Sequence",
-  "category" : "Format",
-  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" do not use CV parameters.",
-  "cause" : "DEPRECATED: A \"|\" delimited list of search engine score(s), Scores SHOULD be reported using CV parameters whenever possible.",
-  "fix" : "Report the search engine scores in column \"{0}\" as CV parameters, separated by \"|\"."
 }, {
   "code" : 1029,
   "level" : "Error",
@@ -551,14 +487,6 @@
   "cause" : "All non-indexed elements can only be defined once in the metadata section.",
   "fix" : "Define \"{0}\" only once in the metadata section and remove the duplicate lines."
 }, {
-  "code" : 2011,
-  "level" : "Error",
-  "keyword" : "DuplicationAccession",
-  "category" : "Logical",
-  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" is a duplicate.",
-  "cause" : "DEPRECATED: The accession of the protein in the source database. A protein accession MUST be unique within one mzTab file. If different quantification values are required for the same underlying accession, for example if differentially modified forms of a protein have been quantified, a suitable suffix SHOULD be appended to the accession.",
-  "fix" : "Make the value \"{1}\" in column \"{0}\" unique, for example by appending a suffix when the same accession is reported more than once."
-}, {
   "code" : 2012,
   "level" : "Error",
   "keyword" : "AssayRefs",
@@ -567,14 +495,6 @@
   "cause" : "If both assays and study variables are reported in an mzTab file, the references to assays and study variables are MANDATORY.",
   "fix" : "Add \"{0}\" to the metadata section; when assays and study variables are both reported, every study variable must list its assays."
 }, {
-  "code" : 2013,
-  "level" : "Error",
-  "keyword" : "ProteinCoverage",
-  "category" : "Logical",
-  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" is not a valid protein coverage value. It should be between 0 and 1.",
-  "cause" : "DEPRECATED: A value between 0 and 1 defining the protein coverage",
-  "fix" : "Set column \"{0}\" to a value between 0 and 1 instead of \"{1}\"."
-}, {
   "code" : 2014,
   "level" : "Error",
   "keyword" : "IdNumber",
@@ -582,30 +502,6 @@
   "message" : "\"{0}\" id number \"{1}\" should be a number, and the value should be greater than 0.",
   "cause" : "In mztab, multiple members are numbered 1..n, for example: Multiple sample processing are numbered sample_processing[1], sample_processing[2]",
   "fix" : "Change the id \"{1}\" in \"{0}\" to a whole number greater than 0; elements are numbered 1 to n, for example sample_processing[1]."
-}, {
-  "code" : 2015,
-  "level" : "Error",
-  "keyword" : "ModificationPosition",
-  "category" : "Logical",
-  "message" : "DEPRECATED: Column \"{0}\" include a terminal modification \"{1}\", and its position must be between 0 and sequence \"{2}\".length + 1.",
-  "cause" : "DEPRECATED: Terminal modifications MUST be reported at position 0 or protein size + 1 respectively.",
-  "fix" : "Report the terminal modification \"{1}\" in column \"{0}\" at position 0 (N-terminus) or at the length of sequence \"{2}\" plus 1 (C-terminus)."
-}, {
-  "code" : 2016,
-  "level" : "Warn",
-  "keyword" : "CHEMMODS",
-  "category" : "Logical",
-  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" is kind of CHEMMODS. Their use is not recommended.",
-  "cause" : "DEPRECATED: For proteins and peptides, modifications SHOULD be reported using either UNIMOD or PSI-MOD. As these two ontologies/CVs are not applicable to small molecules, so-called CHEMMODs can also be defined. CHEMMODs MUST NOT be used if the modification can be reported using a PSI-MOD or UNIMOD accession.  Mass deltas MUST NOT be used for CHEMMODs if the delta can be expressed through a known chemical formula.",
-  "fix" : "Report the modification in column \"{0}\" with a UNIMOD or PSI-MOD accession instead of a CHEMMOD whenever one exists."
-}, {
-  "code" : 2017,
-  "level" : "Error",
-  "keyword" : "SubstituteIdentifier",
-  "category" : "Logical",
-  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" is not an original, unaltered amino acid sequence.",
-  "cause" : "DEPRECATED: It is possible to report substitutions of amino acids using SUBST:{amino acid}. In these cases, the \"sequence\" column MUST contain the original, unaltered sequence.",
-  "fix" : "Keep the original, unaltered amino acid sequence in the sequence column and report the substitution in \"{0}\" as SUBST:amino acid."
 }, {
   "code" : 2018,
   "level" : "Warn",
@@ -639,54 +535,6 @@
   "cause" : "The MS run of a spectra_ref, ms_run[n], MUST be defined in the metadata section. If the location of its file is unknown, ms_run[n]-location MUST be \"null\", so a reference to an MS run with a \"null\" location is valid; only the spectrum cannot be looked up in a file. This message is no longer reported.",
   "fix" : "If the location of the MS run is known, give it in \"{2}\", so that the spectra references in column \"{0}\" can be resolved; otherwise no action is needed."
 }, {
-  "code" : 2022,
-  "level" : "Warn",
-  "keyword" : "AmbiguityMod",
-  "category" : "Logical",
-  "message" : "DEPRECATED: Column \"{0}\" value \"{1}\" represents Ambiguity of modification position at the Protein level. Ambiguity of modification position MUST NOT be reported at the Protein level.",
-  "cause" : "DEPRECATED: Ambiguity of modification position MUST NOT be reported at the Protein level.",
-  "fix" : "Remove the ambiguity of modification position from column \"{0}\"; it must not be reported at the protein level."
-}, {
-  "code" : 2023,
-  "level" : "Warn",
-  "keyword" : "MsRunLocation",
-  "category" : "Logical",
-  "message" : "DEPRECATED: \"{0}\" should be defined for every MS run in the metadata section.",
-  "cause" : "DEPRECATED: ms_run[n]-location is mandatory for every MS run, since the MS run is referenced elsewhere in the file. If the actual location of the MS run is unknown, \"null\" MUST be used.",
-  "fix" : "Define \"{0}\" in the metadata section; if the location of the MS run is unknown, write \"null\"."
-}, {
-  "code" : 2024,
-  "level" : "Error",
-  "keyword" : "FixedMod",
-  "category" : "Logical",
-  "message" : "DEPRECATED: Fixed modifications are not defined in the metadata section.",
-  "cause" : "DEPRECATED: Fixed modifications should be defined in the metadata section, if PSM section is present.",
-  "fix" : "Define the fixed modifications in the metadata section."
-}, {
-  "code" : 2025,
-  "level" : "Error",
-  "keyword" : "VariableMod",
-  "category" : "Logical",
-  "message" : "DEPRECATED: Variable modifications are not defined in the metadata section.",
-  "cause" : "DEPRECATED: Variable modifications should be defined in the metadata section, if PSM section is present.",
-  "fix" : "Define the variable modifications in the metadata section."
-}, {
-  "code" : 2026,
-  "level" : "Warn",
-  "keyword" : "PeptideSection",
-  "category" : "Logical",
-  "message" : "DEPRECATED: The existence of a Peptide Section line \"{0}\" is NOT RECOMMENDED in identification only files.",
-  "cause" : "DEPRECATED: The existence of a Peptide section is NOT RECOMMENDED to be used in identification only files.",
-  "fix" : "Remove the peptide section from this identification-only file."
-}, {
-  "code" : 2027,
-  "level" : "Error",
-  "keyword" : "QuantificationAbundance",
-  "category" : "Logical",
-  "message" : "DEPRECATED: If mzTab-type is \"Quantification\", then at least one section with {protein|peptide|small_molecule}_abundance* columns MUST be present",
-  "cause" : "DEPRECATED: If mzTab-type is \"Quantification\", then at least one section with {protein|peptide|small_molecule}_abundance* columns MUST be present",
-  "fix" : "Add at least one section with abundance columns, or change the mzTab-type so that it is not Quantification."
-}, {
   "code" : 2028,
   "level" : "Error",
   "keyword" : "DuplicationID",
@@ -694,30 +542,6 @@
   "message" : "\"{0}\" contains duplicate identifier.",
   "cause" : "study_variable[1-n]-assay_refs and study_variable[1-n]-sample_refs MUST NOT contain duplicated identifier.",
   "fix" : "List each identifier only once, and reference each study variable from at most one study variable group. Affected entry: {0}."
-}, {
-  "code" : 2029,
-  "level" : "Warn",
-  "keyword" : "ProteinSearchEngineScoreNotDefined",
-  "category" : "Logical",
-  "message" : "Column header \"{0}\". protein_search_engine_score[1-n] should be defined in the metadata section first.",
-  "cause" : "The best search engine score (for this type of score) for the given protein across all replicates reported. The type of score MUST be defined in the metadata section.",
-  "fix" : "Define protein_search_engine_score[n] in the metadata section before using the column \"{0}\"."
-}, {
-  "code" : 2030,
-  "level" : "Warn",
-  "keyword" : "PeptideSearchEngineScoreNotDefined",
-  "category" : "Logical",
-  "message" : "Optional column header \"{0}\". peptide_search_engine_score[1-n] should be defined in the metadata section first.",
-  "cause" : "The best search engine score (for this type of score) for the given protein across all replicates reported. The type of score MUST be defined in the metadata section.",
-  "fix" : "Define peptide_search_engine_score[n] in the metadata section before using the column \"{0}\"."
-}, {
-  "code" : 2031,
-  "level" : "Warn",
-  "keyword" : "PSMSearchEngineScoreNotDefined",
-  "category" : "Logical",
-  "message" : "Optional column header \"{0}\". psm_search_engine_score[1-n] should be defined in the metadata section.",
-  "cause" : "The best search engine score (for this type of score) for the given protein across all replicates reported. The type of score MUST be defined in the metadata section.",
-  "fix" : "Define psm_search_engine_score[n] in the metadata section before using the column \"{0}\"."
 }, {
   "code" : 2032,
   "level" : "Warn",
@@ -1462,4 +1286,12 @@
   "message" : "Some {0} terms are not in {1} (used instead of {2}); they were looked up in the latest release, {3}: {4}.",
   "cause" : "A forced run checks the terms of a vocabulary whose declared release cannot be had against another release. Terms that release does not contain are looked up in the latest release, which as a rule still holds every term of the earlier ones, as vocabularies such as PSI-MS mark a retired term obsolete instead of removing it. These terms are therefore checked against a release that neither the file declares nor the other terms were checked against.",
   "fix" : "Declare a release of {0} that has these terms in the cv entry of the metadata section, e.g. {3}, so that all terms are checked against one release."
+}, {
+  "code" : 3026,
+  "level" : "Warn",
+  "keyword" : "CvTermNotRepeatable",
+  "category" : "CrossCheck",
+  "message" : "The cv term \"{0}\" or its children may be reported only once for \"{1}\", but {2} parameters were reported: \"{3}\". Allowed terms are defined in {4}.",
+  "cause" : "The mapping rule marks the cv term as not repeatable (isRepeatable=\"false\"): within one element of the rule's scope, at most one parameter may be the term or, if the rule allows its children, one of them. The specification itself sets no such limit, so this is at most a warning; fields that the specification defines as lists, e.g. sample[n]-species[n], are not checked.",
+  "fix" : "Keep only one of the terms {3} on {element}. Allowed: {allowed}."
 } ]
