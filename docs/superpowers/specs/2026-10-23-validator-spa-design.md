@@ -299,7 +299,7 @@ Rose is the brand accent and is never used for errors.
 
 **Assets [my call]:** fonts bundled from their OFL-licensed npm distributions (e.g. `@fontsource`), Material Symbols self-hosted, and logos copied from lifs-tools.org into the SPA's assets. No font, icon or script CDN at runtime.
 
-**Accessibility:** WCAG 2.1 AA contrast for text (the palette's grey is the minimum for small text, as on the site), visible focus outlines, keyboard-operable tabs, tables and dialogs, and `prefers-reduced-motion` respected.
+**Accessibility:** WCAG 2.1 AA contrast for text (the palette's grey is the minimum for small text, as on the site), except four brand colour pairs (the brand bar and the site-blue buttons) whose shortfall was accepted in #96, visible focus outlines, keyboard-operable tabs, tables and dialogs, and `prefers-reduced-motion` respected.
 
 ### 5.7 Deployment and rollout
 

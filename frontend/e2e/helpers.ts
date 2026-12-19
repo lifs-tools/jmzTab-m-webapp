@@ -82,9 +82,10 @@ export async function awaitEnd(request: APIRequestContext, id: string): Promise<
 }
 
 /**
- * Known contrast shortfalls of the approved LIFS colours (ruling R28, waiting for a decision by the project lead):
- * the lifs-tools.org brand bar, white on nav blue #3D84A8 (4.14:1, R21) including its "LIFS Tools" subtitle
- * #D8E6EE (3.25:1), and the button colour site-blue #5897BF with white (3.18:1, filled and outlined buttons).
+ * Accepted contrast shortfalls of the approved LIFS colours (ruling R28; the project lead accepted them for the
+ * brand elements in #96, documented under "Known limitations" in docs/release-notes/2.0.0.md): the lifs-tools.org
+ * brand bar, white on nav blue #3D84A8 (4.15:1, R21) including its "LIFS Tools" subtitle #D8E6EE (3.25:1), and the
+ * button colour site-blue #5897BF with white (3.18:1, filled and outlined buttons).
  * Only these exact colour pairs are tolerated; any other serious or critical violation fails the test.
  * Remove an entry once its colours change.
  */
