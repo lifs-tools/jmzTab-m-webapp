@@ -1,0 +1,37 @@
+# JDK 25, Maven and settings.xml for the workflows that run ./mvnw.
+#
+# ~/.m2/repository and the wrapper's Maven distribution are kept between runs, so runs do not fetch
+# everything from Maven Central each time. Build commands pass -U so that a cached jmzTab-m SNAPSHOT is
+# still replaced by the newest one.
+#
+# Maven Central answers bursts of downloads with HTTP 429. Dependency downloads are retried with a
+# backoff by Maven itself (the retry settings in .mvn/maven.config); the wrapper's download of Maven
+# has no retries of its own, so it is retried here.
+name: Set up Maven
+description: JDK 25, the cached Maven wrapper and local repository, and settings.xml
+runs:
+  using: composite
+  steps:
+  - name: Set up JDK 25
+    uses: actions/setup-java@v6
+    with:
+      java-version: '25'
+      distribution: 'temurin'
+      cache: 'maven'
+  - name: Cache the Maven distribution of the wrapper
+    uses: actions/cache@v6
+    with:
+      path: ~/.m2/wrapper
+      key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+  - name: Setup Maven settings.xml
+    uses: whelk-io/maven-settings-xml-action@v22
+    with:
+      servers: '[{ "id": "lifstools-jfrog", "username": "${env.ARTIFACTORY_USERNAME_REF}", "password": "${env.ARTIFACTORY_TOKEN_REF}" }]'
+  - name: Download Maven
+    shell: bash
+    run: |
+      for wait in 30 60 120 0; do
+        ./mvnw -B -v && exit 0
+        [ "$wait" -gt 0 ] && { echo "Maven download failed; retrying in ${wait}s"; sleep "$wait"; }
+      done
+      exit 1
